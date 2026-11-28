@@ -707,7 +707,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
       }
       const loaded = await loadData();
       if (loaded) {
-        setNotice('تم استبدال الملف وإنشاء أصل جديد. تم تحديث المسودات إلى الأصل الجديد مع الاحتفاظ بمراجع النسخ المنشورة القديمة.');
+        setNotice('تم استبدال الملف في الأصل نفسه؛ ستستخدمه المسودات والنسخ المنشورة المرتبطة به.');
       }
     } catch (requestError) {
       setError(requestError.message);
@@ -742,35 +742,16 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
   };
 
   const deleteAsset = async (asset) => {
-    if (!window.confirm(`حذف الأصل «${asset.displayName}» نهائيًا؟`)) return;
+    if (!window.confirm(`حذف الأصل «${asset.displayName}» وطلب حذف ملفه من التخزين الحالي؟ ستُزال ارتباطاته من المسودات وإعدادات المنصة والمستويات والمكافآت، وستظهر عناصر احتياطية بدل الملف في النسخ المنشورة التي تستخدمه.`)) return;
     setBusy(true);
     setError('');
     setNotice('');
     try {
       await apiRequest(`/api/v1/admin/assets/${asset.id}`, { method: 'DELETE' });
       setAssets((current) => current.filter((item) => item.id !== asset.id));
-      setNotice('تم حذف الأصل غير المرتبط بأي مسودة أو نسخة منشورة.');
+      setNotice('تم حذف الأصل ومراجعه من المكتبة. قد تظهر عناصر احتياطية في النسخ المنشورة التي كانت تستخدمه.');
     } catch (requestError) {
-      if (requestError.code === 'ASSET_IN_USE') {
-        const usages = asset.usage ?? [];
-        const visibleUsages = usages.slice(0, 3).map(({ title, source, version, location }) => (
-          `${title} · ${source}${version ? ` v${version}` : ''} · ${location}`
-        ));
-        const remainingUsages = usages.length > visibleUsages.length
-          ? `، و${usages.length - visibleUsages.length} مواضع أخرى`
-          : '';
-        const usageDetails = visibleUsages.length
-          ? ` الاستخدامات: ${visibleUsages.join('؛ ')}${remainingUsages}.`
-          : ' افتح تفاصيل الأصل لمعرفة مواضع الاستخدام.';
-        const guidance = usages.some(({ source }) => source === 'نسخة منشورة')
-          ? 'لا يمكن حذف مراجع النسخ المنشورة حفاظًا على محتواها ونتائجها؛ استبدل الملف لإنشاء أصل جديد.'
-          : usages.some(({ source }) => source === 'إعدادات المنصة')
-            ? 'غيّر الشعار أو صور المقدمة في إعدادات المنصة أولًا.'
-            : 'أزل تعيينه من المسودة أولًا.';
-        setError(`لا يمكن حذف «${asset.displayName}» لأنه ما زال مستخدمًا.${usageDetails} ${guidance}`);
-      } else {
-        setError(requestError.message);
-      }
+      setError(requestError.message);
     } finally {
       setBusy(false);
     }
@@ -1386,7 +1367,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                       <button type="button" className="button button--small button--outline" disabled={busy} onClick={() => void changeAssetState(asset, !asset.active)}>
                         {asset.active ? 'تعطيل' : 'تفعيل'}
                       </button>
-                      <button type="button" className="auth-text-button" disabled={busy} onClick={() => void deleteAsset(asset)}>حذف</button>
+                      <button type="button" className="admin-library__asset-delete" disabled={busy} onClick={() => void deleteAsset(asset)}>حذف</button>
                     </div>
                     <details className="admin-library__asset-details">
                       <summary>تعديل البيانات ومعرفة الاستخدام</summary>

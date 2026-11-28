@@ -29,6 +29,13 @@ const ALLOWED_SIGNATURES = Object.freeze({
   'video/mp4': 'video'
 });
 
+function assetUrl(asset) {
+  const assetId = String(asset._id ?? asset.id);
+  const updatedAt = new Date(asset.updatedAt).getTime();
+  const version = Number.isFinite(updatedAt) ? `?v=${updatedAt}` : '';
+  return `/api/v1/media/${assetId}${version}`;
+}
+
 function imageDimensions(buffer, mimeType) {
   if (mimeType === 'image/png' && buffer.length >= 24) {
     return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
@@ -163,7 +170,7 @@ export function serializeAsset(asset, { includeUrl = true } = {}) {
     height: record.height ?? null,
     active: record.active,
     createdAt: record.createdAt,
-    ...(includeUrl ? { url: `/api/v1/media/${String(record._id ?? record.id)}` } : {})
+    ...(includeUrl ? { url: assetUrl(record) } : {})
   };
 }
 
@@ -300,34 +307,14 @@ export class MediaAssetService {
     const verified = await verifyFile(file.buffer, asset.kind);
     const storageName = randomUUID();
     await this.storage.write(storageName, file.buffer, verified.mimeType);
-    let replacement;
     try {
-      replacement = await this.repository.createAsset({
-        displayName: asset.displayName,
-        altText: asset.altText ?? '',
-        category: asset.category ?? '',
-        tags: asset.tags ?? [],
-        kind: verified.kind,
-        mimeType: verified.mimeType,
-        width: verified.width ?? null,
-        height: verified.height ?? null,
-        storageName,
-        sizeBytes: file.buffer.length,
-        active: true,
-        createdBy,
-        createdAt: this.now()
-      });
-      await this.repository.replaceDraftAssetReferences(String(assetId), String(replacement._id ?? replacement.id));
+      return await this.saveReplacement(asset, storageName, file.buffer, verified, createdBy);
     } catch (error) {
-      if (replacement) await this.repository.deleteAsset(String(replacement._id ?? replacement.id));
-      await this.storage.remove(storageName);
+      if ((await this.repository.findAssetByStorageName(storageName)) == null) {
+        await this.storage.remove(storageName);
+      }
       throw error;
     }
-    if (!(await this.repository.isAssetReferenced(String(assetId)))) {
-      await this.repository.deleteAsset(String(assetId));
-      await this.storage.remove(asset.storageName);
-    }
-    return serializeAsset(replacement);
   }
 
   async replaceFromStorage({ assetId, storageName, createdBy }) {
@@ -353,37 +340,31 @@ export class MediaAssetService {
       throw error;
     }
 
-    let replacement;
     try {
-      replacement = await this.repository.createAsset({
-        displayName: asset.displayName,
-        altText: asset.altText ?? '',
-        category: asset.category ?? '',
-        tags: asset.tags ?? [],
-        kind: verified.kind,
-        mimeType: verified.mimeType,
-        width: verified.width ?? null,
-        height: verified.height ?? null,
-        storageName,
-        sizeBytes: buffer.length,
-        active: true,
-        createdBy,
-        createdAt: this.now()
-      });
-      await this.repository.replaceDraftAssetReferences(String(assetId), String(replacement._id ?? replacement.id));
+      return await this.saveReplacement(asset, storageName, buffer, verified, createdBy);
     } catch (error) {
-      if (replacement) {
-        await this.repository.deleteAsset(String(replacement._id ?? replacement.id));
-        await this.storage.remove(storageName);
-      } else if (!(await this.repository.findAssetByStorageName(storageName))) {
+      if ((await this.repository.findAssetByStorageName(storageName)) == null) {
         await this.storage.remove(storageName);
       }
       throw error;
     }
-    if (!(await this.repository.isAssetReferenced(String(assetId)))) {
-      await this.repository.deleteAsset(String(assetId));
-      await this.storage.remove(asset.storageName);
-    }
+  }
+
+  async saveReplacement(asset, storageName, buffer, verified, createdBy) {
+    const assetId = String(asset._id ?? asset.id);
+    const replacement = await this.repository.updateAsset(assetId, {
+      storageName,
+      sizeBytes: buffer.length,
+      mimeType: verified.mimeType,
+      width: verified.width ?? null,
+      height: verified.height ?? null,
+      active: true,
+      createdBy,
+      updatedAt: this.now()
+    });
+    if (!replacement) throw new AppError(404, 'ASSET_NOT_FOUND', 'The media asset was not found.');
+    await this.storage.remove(asset.storageName);
+    this.invalidatePublicAssetIdsCache();
     return serializeAsset(replacement);
   }
 
@@ -396,11 +377,10 @@ export class MediaAssetService {
   async delete(assetId) {
     const asset = await this.repository.findAsset(assetId);
     if (!asset) throw new AppError(404, 'ASSET_NOT_FOUND', 'The media asset was not found.');
-    if (await this.repository.isAssetReferenced(assetId)) {
-      throw new AppError(409, 'ASSET_IN_USE', 'This asset is assigned to a game draft, published game, or platform identity. Remove its assignments before deleting it.');
-    }
-    await this.repository.deleteAsset(assetId);
+    await this.repository.removeAssetReferences(assetId);
     await this.storage.remove(asset.storageName);
+    await this.repository.deleteAsset(assetId);
+    this.invalidatePublicAssetIdsCache();
   }
 
   async readPublicAsset(assetId) {

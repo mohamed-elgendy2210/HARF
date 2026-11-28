@@ -10351,6 +10351,35 @@ summary:focus-visible {
   gap: 6px;
 }
 
+.admin-library__asset-delete {
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid #b42335;
+  border-radius: 999px;
+  color: #fff;
+  background: #b42335;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  transition: background 160ms ease, transform 160ms ease;
+}
+
+.admin-library__asset-delete:hover:not(:disabled) {
+  background: #8f1d2b;
+  transform: translateY(-1px);
+}
+
+.admin-library__asset-delete:focus-visible {
+  outline: 3px solid rgb(180 35 53 / 28%);
+  outline-offset: 2px;
+}
+
+.admin-library__asset-delete:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .admin-library__replace {
   display: grid;
   max-width: 120px;

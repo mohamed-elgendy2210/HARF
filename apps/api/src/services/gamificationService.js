@@ -50,6 +50,19 @@ function objectId(value) {
   return value instanceof mongoose.Types.ObjectId ? value : new mongoose.Types.ObjectId(value);
 }
 
+async function loadMediaVersions(assetIds) {
+  const ids = [...new Set(assetIds.filter(Boolean).map(String))];
+  if (!ids.length) return new Map();
+  const assets = await MediaAsset.find({ _id: { $in: ids } }).select('_id updatedAt').lean();
+  return new Map(assets.map((asset) => [String(asset._id), new Date(asset.updatedAt).getTime()]));
+}
+
+function mediaUrl(assetId, versions) {
+  const id = String(assetId);
+  const version = versions.get(id);
+  return `/api/v1/media/${id}${Number.isFinite(version) ? `?v=${version}` : ''}`;
+}
+
 export function calculateGameStars(rule, scorePercent, { firstCompletion = false } = {}) {
   const performanceBonus = scorePercent >= rule.performanceThresholdPercent
     ? rule.performanceBonusStars
@@ -117,6 +130,7 @@ export class GamificationService {
     ]);
     const assignedPathKeys = new Set(assignments.map(({ pathKey }) => pathKey));
     const levels = allLevels.filter(({ learningPathKey }) => assignedPathKeys.has(learningPathKey));
+    const mediaVersions = await loadMediaVersions(levels.map(({ coverImageAssetId }) => coverImageAssetId));
     const progressByLevel = new Map(progressRows.map((row) => [String(row.levelId), row]));
     const pathKeys = [...assignedPathKeys];
     const paths = await LearningPath.find({ key: { $in: pathKeys } }).select('key title description').lean();
@@ -170,7 +184,7 @@ export class GamificationService {
         titleEnglish: level.titleEnglish,
         description: level.description,
         descriptionEnglish: level.descriptionEnglish,
-        coverImageUrl: level.coverImageAssetId ? `/api/v1/media/${String(level.coverImageAssetId)}` : '',
+        coverImageUrl: level.coverImageAssetId ? mediaUrl(level.coverImageAssetId, mediaVersions) : '',
         sortOrder: level.sortOrder,
         gameIds: level.gameIds,
         minimumCompletedGames: level.minimumCompletedGames,
@@ -317,6 +331,7 @@ export class GamificationService {
         rewardType: 'gift'
       })
     ]);
+    const mediaVersions = await loadMediaVersions(definitions.map(({ imageAssetId }) => imageAssetId));
     const earnedBadgeIds = new Set(badgeIds.map(String));
     const earnedGiftIds = new Set(giftIds.map(String));
     return {
@@ -325,13 +340,13 @@ export class GamificationService {
       badges: definitions.filter((item) => item.type === 'badge').map((item) => ({
         ...item,
         id: String(item._id),
-        imageUrl: item.imageAssetId ? `/api/v1/media/${String(item.imageAssetId)}` : '',
+        imageUrl: item.imageAssetId ? mediaUrl(item.imageAssetId, mediaVersions) : '',
         earned: earnedBadgeIds.has(String(item._id))
       })),
       gifts: definitions.filter((item) => item.type === 'gift').map((item) => ({
         ...item,
         id: String(item._id),
-        imageUrl: item.imageAssetId ? `/api/v1/media/${String(item.imageAssetId)}` : '',
+        imageUrl: item.imageAssetId ? mediaUrl(item.imageAssetId, mediaVersions) : '',
         earned: earnedGiftIds.has(String(item._id))
       })),
       history: history.map((item) => ({

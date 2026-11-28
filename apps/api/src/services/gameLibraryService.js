@@ -123,9 +123,10 @@ function publicAssetUrl(assetMap, assetId, kind, { adminPreview = false } = {}) 
   const asset = assetMap.get(String(assetId));
   if (!asset?.active || asset.kind !== kind) return null;
   const assetIdString = String(asset._id ?? asset.id);
-  return adminPreview
-    ? `/api/v1/admin/assets/${assetIdString}/preview`
-    : `/api/v1/media/${assetIdString}`;
+  if (adminPreview) return `/api/v1/admin/assets/${assetIdString}/preview`;
+  const updatedAt = new Date(asset.updatedAt).getTime();
+  const version = Number.isFinite(updatedAt) ? `?v=${updatedAt}` : '';
+  return `/api/v1/media/${assetIdString}${version}`;
 }
 
 function publicAssetAlt(assetMap, assetId, kind) {

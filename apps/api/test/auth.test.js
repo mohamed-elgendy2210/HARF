@@ -203,7 +203,7 @@ function createMemoryRepository() {
     async updateAsset(assetId, updates) {
       const item = mediaAssets.get(String(assetId));
       if (!item) return null;
-      Object.assign(item, updates);
+      Object.assign(item, updates, { updatedAt: new Date() });
       return structuredClone(item);
     },
     async isAssetReferenced(assetId) {
@@ -244,27 +244,34 @@ function createMemoryRepository() {
       }
       return uses;
     },
-    async replaceDraftAssetReferences(oldAssetId, newAssetId) {
+    async removeAssetReferences(assetId) {
       for (const definition of gameDefinitions.values()) {
-        if (!definition.draftAssetIds.includes(oldAssetId)) continue;
-        const replace = (value) => value === oldAssetId ? newAssetId : value;
-        definition.draftAssetIds = [...new Set(definition.draftAssetIds.map(replace))];
+        if (!definition.draftAssetIds.includes(assetId)) continue;
+        const clear = (value) => value === assetId ? null : value;
+        definition.draftAssetIds = definition.draftAssetIds.filter((id) => id !== assetId);
         definition.draftContent.questions = definition.draftContent.questions.map((question) => ({
           ...question,
           ...(question.promptImageAssetId !== undefined
-            ? { promptImageAssetId: replace(question.promptImageAssetId) }
+            ? { promptImageAssetId: clear(question.promptImageAssetId) }
             : {}),
           ...(question.promptAudioAssetId !== undefined
-            ? { promptAudioAssetId: replace(question.promptAudioAssetId) }
+            ? { promptAudioAssetId: clear(question.promptAudioAssetId) }
             : {}),
           ...(question.optionImageAssetIds
-            ? { optionImageAssetIds: question.optionImageAssetIds.map(replace) }
+            ? { optionImageAssetIds: question.optionImageAssetIds.map(clear) }
             : {})
         }));
-        definition.draftContent.assetAssignments = definition.draftContent.assetAssignments.map((assignment) => ({
-          ...assignment,
-          assetId: replace(assignment.assetId)
-        }));
+        definition.draftContent.assetAssignments = definition.draftContent.assetAssignments
+          .filter((assignment) => assignment.assetId !== assetId);
+        if (definition.draftContent.companionAnimalImageAssetId === assetId) {
+          definition.draftContent.companionAnimalImageAssetId = null;
+        }
+        if (definition.draftContent.pairs) {
+          definition.draftContent.pairs = definition.draftContent.pairs.map((pair) => ({
+            ...pair,
+            imageAssetId: clear(pair.imageAssetId)
+          }));
+        }
       }
     },
     async deleteAsset(assetId) {
@@ -3704,13 +3711,6 @@ test('administrator game library verifies uploads and publishes immutable game v
     body: { altText: 'تغيير غير مصرح' }
   });
   assert.equal(forbiddenAssetEdit.status, 403);
-  const deleteDraftAssigned = await request(`/admin/assets/${asset.id}`, {
-    method: 'DELETE',
-    cookie: adminCookie,
-    csrfToken
-  });
-  assert.equal(deleteDraftAssigned.status, 409);
-
   const unpublishedAccess = await request('/games/managed-content-test');
   assert.equal(unpublishedAccess.status, 404);
   const published = await request('/admin/games/managed-content-test/publish', {
@@ -3878,9 +3878,10 @@ test('administrator game library verifies uploads and publishes immutable game v
   const replacement = await replaceMedia({ cookie: adminCookie, csrfToken, assetId: asset.id, buffer: png });
   assert.equal(replacement.status, 200);
   const replacementAsset = (await replacement.json()).asset;
-  assert.notEqual(replacementAsset.id, asset.id);
-  assert.equal((await (await request('/games/managed-content-test')).json()).game.questions[0].promptImageUrl,
-    `/api/v1/media/${asset.id}`);
+  assert.equal(replacementAsset.id, asset.id);
+  const replacementUrl = (await (await request('/games/managed-content-test')).json()).game.questions[0].promptImageUrl;
+  assert.ok(replacementUrl.startsWith(`/api/v1/media/${asset.id}?v=`));
+  assert.ok(Number.isInteger(Number(replacementUrl.split('?v=')[1])));
   assert.equal((await (await request('/admin/games', { cookie: adminCookie, csrfToken })).json())
     .games.find(({ gameId }) => gameId === 'managed-content-test').draftContent.questions[0].promptImageAssetId,
   replacementAsset.id);
@@ -4026,19 +4027,6 @@ test('administrator game library verifies uploads and publishes immutable game v
   const history = await request(`/children/${child.id}/game-attempts`, { cookie: parent.cookie });
   assert.deepEqual((await history.json()).attempts.map((attempt) => attempt.gameVersion).sort(), ['1', '2']);
 
-  const deleteAssigned = await request(`/admin/assets/${asset.id}`, {
-    method: 'DELETE',
-    cookie: adminCookie,
-    csrfToken
-  });
-  assert.equal(deleteAssigned.status, 409);
-  const deleteAssignedAnimation = await request(`/admin/assets/${animationAsset.id}`, {
-    method: 'DELETE',
-    cookie: adminCookie,
-    csrfToken
-  });
-  assert.equal(deleteAssignedAnimation.status, 409);
-
   const disabledAsset = await request(`/admin/assets/${replacementAsset.id}`, {
     method: 'PATCH',
     cookie: adminCookie,
@@ -4049,7 +4037,6 @@ test('administrator game library verifies uploads and publishes immutable game v
   const fallbackGame = (await (await request('/games/managed-content-test', { cookie: parent.cookie })).json()).game;
   assert.equal(fallbackGame.assets.welcome?.imageUrl, undefined);
   assert.equal((await request(`/media/${replacementAsset.id}`)).status, 404);
-  assert.equal((await request(`/media/${asset.id}`)).status, 200);
   await request(`/admin/assets/${replacementAsset.id}`, {
     method: 'PATCH',
     cookie: adminCookie,
@@ -4191,6 +4178,17 @@ test('administrator game library verifies uploads and publishes immutable game v
     body: { gameId: 'first-letter-trial' }
   });
   assert.equal(audioTrialReset.status, 200);
+  const unusedAssetStorageName = repository.mediaAssets.get(unusedAsset.id).storageName;
+  const deletePublishedAsset = await request(`/admin/assets/${unusedAsset.id}`, {
+    method: 'DELETE',
+    cookie: adminCookie,
+    csrfToken
+  });
+  assert.equal(deletePublishedAsset.status, 204);
+  assert.equal(repository.mediaAssets.has(unusedAsset.id), false);
+  assert.equal(repository.gameDefinitions.get('audio-mapping-test').draftAssetIds.includes(unusedAsset.id), false);
+  assert.equal((await request(`/media/${unusedAsset.id}`)).status, 404);
+  await assert.rejects(readFile(path.join(mediaAssetDirectory, unusedAssetStorageName)), { code: 'ENOENT' });
   const audioGameUnpublished = await request('/admin/games/audio-mapping-test/unpublish', {
     method: 'POST',
     cookie: adminCookie,

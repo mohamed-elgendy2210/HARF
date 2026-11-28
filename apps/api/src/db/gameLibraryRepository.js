@@ -281,25 +281,31 @@ export function createGameLibraryRepository() {
       });
       return uses;
     },
-    async replaceDraftAssetReferences(oldAssetId, newAssetId) {
-      const replaceReference = (value) => ({
-        $cond: [{ $eq: [value, oldAssetId] }, newAssetId, value]
+    async removeAssetReferences(assetId) {
+      const clearReference = (value) => ({
+        $cond: [{ $eq: [value, assetId] }, null, value]
       });
       await GameDefinition.updateMany(
-        { draftAssetIds: oldAssetId },
+        { draftAssetIds: assetId },
         [{
           $set: {
-            draftAssetIds: { $map: { input: '$draftAssetIds', as: 'assetId', in: replaceReference('$$assetId') } },
+            draftAssetIds: {
+              $filter: {
+                input: '$draftAssetIds',
+                as: 'draftAssetId',
+                cond: { $ne: ['$$draftAssetId', assetId] }
+              }
+            },
             draftContent: {
               $mergeObjects: ['$draftContent', {
                 questions: {
                   $map: {
-                    input: '$draftContent.questions',
+                    input: { $ifNull: ['$draftContent.questions', []] },
                     as: 'question',
                     in: {
                       $mergeObjects: ['$$question', {
-                        promptImageAssetId: replaceReference('$$question.promptImageAssetId'),
-                        promptAudioAssetId: replaceReference('$$question.promptAudioAssetId'),
+                        promptImageAssetId: clearReference('$$question.promptImageAssetId'),
+                        promptAudioAssetId: clearReference('$$question.promptAudioAssetId'),
                         optionImageAssetIds: {
                           $cond: [
                             { $isArray: '$$question.optionImageAssetIds' },
@@ -307,7 +313,7 @@ export function createGameLibraryRepository() {
                               $map: {
                                 input: '$$question.optionImageAssetIds',
                                 as: 'assetId',
-                                in: replaceReference('$$assetId')
+                                in: clearReference('$$assetId')
                               }
                             },
                             '$$REMOVE'
@@ -318,13 +324,35 @@ export function createGameLibraryRepository() {
                   }
                 },
                 assetAssignments: {
-                  $map: {
+                  $filter: {
                     input: { $ifNull: ['$draftContent.assetAssignments', []] },
                     as: 'assignment',
-                    in: {
-                      $mergeObjects: ['$$assignment', { assetId: replaceReference('$$assignment.assetId') }]
-                    }
+                    cond: { $ne: ['$$assignment.assetId', assetId] }
                   }
+                },
+                companionAnimalImageAssetId: {
+                  $cond: [
+                    { $eq: [{ $type: '$draftContent.companionAnimalImageAssetId' }, 'missing'] },
+                    '$$REMOVE',
+                    clearReference('$draftContent.companionAnimalImageAssetId')
+                  ]
+                },
+                pairs: {
+                  $cond: [
+                    { $isArray: '$draftContent.pairs' },
+                    {
+                      $map: {
+                        input: '$draftContent.pairs',
+                        as: 'pair',
+                        in: {
+                          $mergeObjects: ['$$pair', {
+                            imageAssetId: clearReference('$$pair.imageAssetId')
+                          }]
+                        }
+                      }
+                    },
+                    '$$REMOVE'
+                  ]
                 },
                 spatial: {
                   $cond: [
@@ -334,14 +362,14 @@ export function createGameLibraryRepository() {
                       $mergeObjects: ['$draftContent.spatial', {
                         scene: {
                           $mergeObjects: ['$draftContent.spatial.scene', {
-                            backgroundAssetId: replaceReference('$draftContent.spatial.scene.backgroundAssetId'),
+                            backgroundAssetId: clearReference('$draftContent.spatial.scene.backgroundAssetId'),
                             objects: {
                               $map: {
                                 input: { $ifNull: ['$draftContent.spatial.scene.objects', []] },
                                 as: 'object',
                                 in: {
                                   $mergeObjects: ['$$object', {
-                                    assetId: replaceReference('$$object.assetId')
+                                    assetId: clearReference('$$object.assetId')
                                   }]
                                 }
                               }
@@ -354,7 +382,7 @@ export function createGameLibraryRepository() {
                             as: 'step',
                             in: {
                               $mergeObjects: ['$$step', {
-                                instructionAudioAssetId: replaceReference('$$step.instructionAudioAssetId')
+                                instructionAudioAssetId: clearReference('$$step.instructionAudioAssetId')
                               }]
                             }
                           }
@@ -369,13 +397,21 @@ export function createGameLibraryRepository() {
         }]
       );
       await Promise.all([
+        PlatformSettings.updateMany(
+          { logoAssetId: assetId },
+          { $set: { logoAssetId: null } }
+        ),
+        PlatformSettings.updateMany(
+          { heroImageAssetIds: assetId },
+          { $pull: { heroImageAssetIds: assetId } }
+        ),
         LearningLevel.updateMany(
-          { coverImageAssetId: oldAssetId },
-          { $set: { coverImageAssetId: newAssetId } }
+          { coverImageAssetId: assetId },
+          { $set: { coverImageAssetId: null } }
         ),
         RewardDefinition.updateMany(
-          { imageAssetId: oldAssetId },
-          { $set: { imageAssetId: newAssetId } }
+          { imageAssetId: assetId },
+          { $set: { imageAssetId: null } }
         )
       ]);
     },
