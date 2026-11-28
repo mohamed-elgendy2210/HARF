@@ -203,14 +203,22 @@ export class MediaAssetService {
     if (!this.storage.useBlob && !this.storage.useR2) return null;
 
     const storageName = randomUUID();
-    const token = await this.storage.createClientUploadToken(storageName, {
+    const uploadAuthorization = await this.storage.createClientUploadToken(storageName, {
       allowedContentTypes: ALLOWED_CONTENT_TYPES[expectedKind],
       maximumSizeInBytes: MAX_SIZES[expectedKind]
     });
+    if (this.storage.useR2) {
+      return {
+        storageName,
+        url: uploadAuthorization.url,
+        maximumSizeInBytes: uploadAuthorization.maximumSizeInBytes,
+        kind: expectedKind
+      };
+    }
     return {
       storageName,
       pathname: `${this.storage.blobPrefix}/${storageName}`,
-      token,
+      token: uploadAuthorization,
       kind: expectedKind
     };
   }

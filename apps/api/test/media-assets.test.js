@@ -54,6 +54,38 @@ test('direct Blob finalization accepts a valid 4.5 MB audio file', async (t) => 
   assert.equal(await service.storage.exists(storageName), true);
 });
 
+test('R2 upload intents return a signed URL instead of a Vercel Blob token', async (t) => {
+  const keys = ['R2_ACCOUNT_ID', 'R2_BUCKET_NAME', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
+  const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
+  Object.assign(process.env, {
+    R2_ACCOUNT_ID: 'test-account',
+    R2_BUCKET_NAME: 'harf-media',
+    R2_ACCESS_KEY_ID: 'test-access-key',
+    R2_SECRET_ACCESS_KEY: 'test-secret-key'
+  });
+  t.after(() => {
+    for (const key of keys) {
+      if (previous[key] === undefined) delete process.env[key];
+      else process.env[key] = previous[key];
+    }
+  });
+
+  const storageDirectory = await mkdtemp(path.join(os.tmpdir(), 'harf-media-'));
+  t.after(() => rm(storageDirectory, { recursive: true, force: true }));
+  const service = new MediaAssetService({
+    repository: {},
+    storageDirectory
+  });
+
+  const intent = await service.createUploadIntent({ kind: 'image' });
+
+  assert.match(intent.url, /^https:\/\/harf-media\.test-account\.r2\.cloudflarestorage\.com\/media-assets\//);
+  assert.equal(intent.kind, 'image');
+  assert.equal(intent.maximumSizeInBytes, 5 * 1024 * 1024);
+  assert.equal(Object.hasOwn(intent, 'token'), false);
+  assert.equal(Object.hasOwn(intent, 'pathname'), false);
+});
+
 test('direct Blob finalization removes files that fail server-side signature validation', async (t) => {
   const storageDirectory = await mkdtemp(path.join(os.tmpdir(), 'harf-media-'));
   t.after(() => rm(storageDirectory, { recursive: true, force: true }));
