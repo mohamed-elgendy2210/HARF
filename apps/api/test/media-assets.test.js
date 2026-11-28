@@ -55,10 +55,10 @@ test('direct Blob finalization accepts a valid 4.5 MB audio file', async (t) => 
 });
 
 test('R2 upload intents return a signed URL instead of a Vercel Blob token', async (t) => {
-  const keys = ['R2_ACCOUNT_ID', 'R2_BUCKET_NAME', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
+  const keys = ['R2_ACCOUNT_ID', 'R2_ENDPOINT', 'R2_BUCKET_NAME', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
   const previous = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
   Object.assign(process.env, {
-    R2_ACCOUNT_ID: 'test-account',
+    R2_ENDPOINT: 'https://test-account.r2.cloudflarestorage.com',
     R2_BUCKET_NAME: 'harf-media',
     R2_ACCESS_KEY_ID: 'test-access-key',
     R2_SECRET_ACCESS_KEY: 'test-secret-key'

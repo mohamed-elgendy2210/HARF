@@ -29,6 +29,7 @@ const envSchema = z.object({
   SMTP_FROM: z.string().trim().optional(),
   GOOGLE_CLIENT_ID: z.string().trim().max(256).default(''),
   R2_ACCOUNT_ID: z.string().trim().optional(),
+  R2_ENDPOINT: z.string().trim().optional(),
   R2_BUCKET_NAME: z.string().trim().optional(),
   R2_ACCESS_KEY_ID: z.string().trim().optional(),
   R2_SECRET_ACCESS_KEY: z.string().trim().optional(),
@@ -131,8 +132,29 @@ if ((values.SMTP_USER || values.SMTP_PASSWORD) && !values.SMTP_HOST) {
 if ((values.SMTP_USER || values.SMTP_PASSWORD) && !values.SMTP_FROM) {
   throw new Error('SMTP_FROM is required when SMTP authentication is configured.');
 }
+const r2EndpointValue = values.R2_ENDPOINT;
+let r2Endpoint = null;
+if (values.R2_ACCOUNT_ID) {
+  r2Endpoint = `https://${values.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
+} else if (r2EndpointValue) {
+  const endpointInput = /^https:\/\//i.test(r2EndpointValue)
+    ? r2EndpointValue
+    : /^[a-z\d-]+\.r2\.cloudflarestorage\.com$/i.test(r2EndpointValue)
+      ? `https://${r2EndpointValue}`
+      : `https://${r2EndpointValue}.r2.cloudflarestorage.com`;
+  const parsedEndpoint = new URL(endpointInput);
+  if (parsedEndpoint.protocol !== 'https:'
+    || !/^[a-z\d-]+\.r2\.cloudflarestorage\.com$/i.test(parsedEndpoint.hostname)
+    || !['', '/'].includes(parsedEndpoint.pathname)
+    || parsedEndpoint.search
+    || parsedEndpoint.hash
+    || parsedEndpoint.port) {
+    throw new Error('R2_ENDPOINT must be an R2 account endpoint or account ID.');
+  }
+  r2Endpoint = parsedEndpoint.origin;
+}
 const r2Values = [
-  values.R2_ACCOUNT_ID,
+  r2Endpoint,
   values.R2_BUCKET_NAME,
   values.R2_ACCESS_KEY_ID,
   values.R2_SECRET_ACCESS_KEY
@@ -173,7 +195,7 @@ export const config = Object.freeze({
   googleClientId: values.GOOGLE_CLIENT_ID,
   r2: r2Values.every(Boolean)
     ? Object.freeze({
-        accountId: values.R2_ACCOUNT_ID,
+        endpoint: r2Endpoint,
         bucketName: values.R2_BUCKET_NAME,
         accessKeyId: values.R2_ACCESS_KEY_ID,
         secretAccessKey: values.R2_SECRET_ACCESS_KEY

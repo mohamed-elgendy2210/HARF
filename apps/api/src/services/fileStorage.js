@@ -27,14 +27,24 @@ export class FileStorage {
     this.blobClient = blobClient;
     this.clientUploadTokenGenerator = clientUploadTokenGenerator;
     const r2AccountId = process.env.R2_ACCOUNT_ID;
+    const r2EndpointValue = process.env.R2_ENDPOINT?.trim();
     const r2BucketName = process.env.R2_BUCKET_NAME;
     const r2AccessKeyId = process.env.R2_ACCESS_KEY_ID;
     const r2SecretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-    this.useR2 = Boolean(r2AccountId && r2BucketName && r2AccessKeyId && r2SecretAccessKey);
+    const r2Endpoint = r2AccountId
+      ? `https://${r2AccountId}.r2.cloudflarestorage.com`
+      : r2EndpointValue
+        ? /^https:\/\//i.test(r2EndpointValue)
+          ? r2EndpointValue.replace(/\/$/, '')
+          : /^[a-z\d-]+\.r2\.cloudflarestorage\.com$/i.test(r2EndpointValue)
+            ? `https://${r2EndpointValue}`
+            : `https://${r2EndpointValue}.r2.cloudflarestorage.com`
+        : null;
+    this.useR2 = Boolean(r2Endpoint && r2BucketName && r2AccessKeyId && r2SecretAccessKey);
     this.r2BucketName = r2BucketName;
     this.r2Client = this.useR2 ? new S3Client({
       region: 'auto',
-      endpoint: `https://${r2AccountId}.r2.cloudflarestorage.com`,
+      endpoint: r2Endpoint,
       credentials: {
         accessKeyId: r2AccessKeyId,
         secretAccessKey: r2SecretAccessKey
