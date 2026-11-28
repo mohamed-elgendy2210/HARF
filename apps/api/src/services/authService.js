@@ -191,7 +191,7 @@ export class AuthService {
       passwordHash,
       role,
       emailVerifiedAt: null,
-      approvalStatus: PENDING_APPROVAL,
+      approvalStatus: role === 'specialist' ? PENDING_APPROVAL : 'approved',
       accountStatus: 'active',
       ...(role === 'parent' ? { parentProfile: { displayName: displayName.trim() } } : {
         professionalProfile: {
@@ -221,15 +221,17 @@ export class AuthService {
         metadata: { role }
       });
       const session = await this.createSession(user);
-      await this.notifyAdministrators({
-        type: NOTIFICATION_TYPES.ACCOUNT_PENDING_REVIEW,
-        title: role === 'specialist' ? 'أخصائي جديد بانتظار الاعتماد' : 'حساب جديد بانتظار الاعتماد',
-        message: 'يوجد طلب حساب جديد بانتظار مراجعة الإدارة.',
-        resourceType: 'account',
-        resourceId: user._id ?? user.id,
-        dedupeKey: `pending-account:${user._id ?? user.id}`,
-        actionUrl: '/admin?view=accounts'
-      });
+      if (role === 'specialist') {
+        await this.notifyAdministrators({
+          type: NOTIFICATION_TYPES.ACCOUNT_PENDING_REVIEW,
+          title: 'أخصائي جديد بانتظار الاعتماد',
+          message: 'يوجد طلب أخصائي جديد بانتظار مراجعة الإدارة.',
+          resourceType: 'account',
+          resourceId: user._id ?? user.id,
+          dedupeKey: `pending-account:${user._id ?? user.id}`,
+          actionUrl: '/admin?view=accounts'
+        });
+      }
       return { user: serializeAccount(user), session };
     } catch (error) {
       await this.repository.deleteAuthTokens(user._id ?? user.id);
@@ -237,6 +239,22 @@ export class AuthService {
       if (storedDocuments) await this.specialistDocumentService.remove(storedDocuments);
       throw error;
     }
+  }
+
+  async ensureParentApproved(user) {
+    if (user?.role !== 'parent' || user.approvalStatus !== PENDING_APPROVAL) return user;
+
+    const userId = user._id ?? user.id;
+    const updatedUser = await this.repository.approvePendingParent(userId);
+    if (updatedUser) {
+      await this.recordAudit('account.parent_auto_approved', {
+        targetUserId: userId,
+        metadata: { reason: 'administrator_review_not_required' }
+      });
+      return updatedUser;
+    }
+
+    return await this.repository.findUserById(userId) ?? user;
   }
 
   async login({ email, password, existingSessionToken }) {
@@ -252,13 +270,14 @@ export class AuthService {
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
     }
 
+    const approvedUser = await this.ensureParentApproved(user);
     await this.recordAudit('account.login_succeeded', {
-      actorUserId: user._id ?? user.id,
-      targetUserId: user._id ?? user.id
+      actorUserId: approvedUser._id ?? approvedUser.id,
+      targetUserId: approvedUser._id ?? approvedUser.id
     });
     if (existingSessionToken) await this.repository.deleteSession(hashOpaqueToken(existingSessionToken));
-    const session = await this.createSession(user);
-    return { user: serializeAccount(user), session };
+    const session = await this.createSession(approvedUser);
+    return { user: serializeAccount(approvedUser), session };
   }
 
   async linkGoogleIdentity(userId, googleSubject, emailVerifiedAt) {
@@ -317,7 +336,7 @@ export class AuthService {
             googleSubject: identity.sub,
             role: 'parent',
             emailVerifiedAt: now,
-            approvalStatus: PENDING_APPROVAL,
+            approvalStatus: 'approved',
             accountStatus: 'active',
             parentProfile: { displayName }
           });
@@ -354,17 +373,9 @@ export class AuthService {
         targetUserId: user._id ?? user.id,
         metadata: { role: 'parent', authProvider: 'google' }
       });
-      await this.notifyAdministrators({
-        type: NOTIFICATION_TYPES.ACCOUNT_PENDING_REVIEW,
-        title: 'حساب ولي أمر جديد بانتظار الاعتماد',
-        message: 'يوجد طلب حساب جديد بانتظار مراجعة الإدارة.',
-        resourceType: 'account',
-        resourceId: user._id ?? user.id,
-        dedupeKey: `pending-account:${user._id ?? user.id}`,
-        actionUrl: '/admin?view=accounts'
-      });
     }
 
+    user = await this.ensureParentApproved(user);
     await this.recordAudit('account.login_succeeded', {
       actorUserId: user._id ?? user.id,
       targetUserId: user._id ?? user.id,
@@ -379,8 +390,9 @@ export class AuthService {
     if (!rawToken || rawToken.length > 128) return null;
     const session = await this.repository.findSession(hashOpaqueToken(rawToken), this.now());
     if (!session || session.expiresAt <= this.now()) return null;
-    const user = await this.repository.findUserById(session.userId);
+    let user = await this.repository.findUserById(session.userId);
     if (!user || user.accountStatus !== 'active') return null;
+    user = await this.ensureParentApproved(user);
     return { session, user };
   }
 
@@ -396,8 +408,9 @@ export class AuthService {
       this.now()
     );
     if (!consumed) throw new AppError(400, 'INVALID_OR_EXPIRED_TOKEN', 'This verification link is invalid or expired.');
-    const user = await this.repository.verifyUserEmail(consumed.userId, this.now());
+    let user = await this.repository.verifyUserEmail(consumed.userId, this.now());
     if (!user) throw new AppError(400, 'INVALID_OR_EXPIRED_TOKEN', 'This verification link is invalid or expired.');
+    user = await this.ensureParentApproved(user);
     await this.repository.deleteAuthTokens(user._id ?? user.id, 'email_verification');
     await this.recordAudit('account.email_verified', {
       actorUserId: user._id ?? user.id,
@@ -658,14 +671,18 @@ export class AuthService {
     if (!/^[a-f\d]{24}$/i.test(targetUserId)) {
       throw new AppError(400, 'INVALID_ACCOUNT_ID', 'The account identifier is invalid.');
     }
+    const target = await this.repository.findUserById(targetUserId);
+    if (!target) throw new AppError(404, 'ACCOUNT_NOT_FOUND', 'The specialist account was not found.');
+    if (target.role !== 'specialist') {
+      throw new AppError(409, 'PARENT_APPROVAL_NOT_REQUIRED', 'Parent accounts do not require administrator approval.');
+    }
     if (approvalStatus === 'approved') {
-      const target = await this.repository.findUserById(targetUserId);
-      if (target?.role === 'specialist' && !hasSpecialistVerificationDocuments(target.professionalProfile)) {
+      if (!hasSpecialistVerificationDocuments(target.professionalProfile)) {
         throw new AppError(409, 'SPECIALIST_DOCUMENTS_REQUIRED', 'Specialist verification images must be reviewed before approval.');
       }
     }
     const updatedUser = await this.repository.updateApprovalStatus(targetUserId, approvalStatus);
-    if (!updatedUser) throw new AppError(404, 'ACCOUNT_NOT_FOUND', 'The parent or specialist account was not found.');
+    if (!updatedUser) throw new AppError(404, 'ACCOUNT_NOT_FOUND', 'The specialist account was not found.');
     if (approvalStatus === 'rejected') await this.repository.deleteSessions(targetUserId);
     await this.recordAudit('admin.account_approval_changed', {
       actorUserId: actor._id ?? actor.id,
@@ -718,7 +735,7 @@ export class AuthService {
     }
     const deletedUser = await this.repository.deletePendingAccount(targetUserId);
     if (!deletedUser) {
-      throw new AppError(404, 'PENDING_ACCOUNT_NOT_FOUND', 'Only a pending parent or specialist registration can be removed.');
+      throw new AppError(404, 'PENDING_ACCOUNT_NOT_FOUND', 'Only a pending specialist registration can be removed.');
     }
     await this.repository.deleteSessions(targetUserId);
     await this.repository.deleteAuthTokens(targetUserId);

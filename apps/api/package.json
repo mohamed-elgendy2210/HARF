@@ -10,6 +10,8 @@
     "admin:create": "node src/scripts/createAdmin.js"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.940.0",
+    "@aws-sdk/s3-request-presigner": "^3.940.0",
     "@vercel/blob": "2.4.0",
     "cors": "^2.8.5",
     "dotenv": "^16.6.1",

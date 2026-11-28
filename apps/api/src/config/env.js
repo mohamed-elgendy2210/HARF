@@ -28,6 +28,10 @@ const envSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().trim().optional(),
   GOOGLE_CLIENT_ID: z.string().trim().max(256).default(''),
+  R2_ACCOUNT_ID: z.string().trim().optional(),
+  R2_BUCKET_NAME: z.string().trim().optional(),
+  R2_ACCESS_KEY_ID: z.string().trim().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().trim().optional(),
   JITSI_DOMAIN: z.string().trim().min(1).max(253).default('meet.jit.si'),
   JITSI_PARENT_EARLY_JOIN_MINUTES: z.coerce.number().int().min(0).max(60).default(10),
   JITSI_SPECIALIST_EARLY_JOIN_MINUTES: z.coerce.number().int().min(0).max(60).default(15),
@@ -127,6 +131,15 @@ if ((values.SMTP_USER || values.SMTP_PASSWORD) && !values.SMTP_HOST) {
 if ((values.SMTP_USER || values.SMTP_PASSWORD) && !values.SMTP_FROM) {
   throw new Error('SMTP_FROM is required when SMTP authentication is configured.');
 }
+const r2Values = [
+  values.R2_ACCOUNT_ID,
+  values.R2_BUCKET_NAME,
+  values.R2_ACCESS_KEY_ID,
+  values.R2_SECRET_ACCESS_KEY
+];
+if (values.NODE_ENV === 'production' && r2Values.some(Boolean) && r2Values.some((value) => !value)) {
+  throw new Error('All R2_ACCOUNT_ID, R2_BUCKET_NAME, R2_ACCESS_KEY_ID, and R2_SECRET_ACCESS_KEY values must be configured together.');
+}
 
 export const config = Object.freeze({
   nodeEnv: values.NODE_ENV,
@@ -157,5 +170,13 @@ export const config = Object.freeze({
         from: values.SMTP_FROM
       })
     : null,
-  googleClientId: values.GOOGLE_CLIENT_ID
+  googleClientId: values.GOOGLE_CLIENT_ID,
+  r2: r2Values.every(Boolean)
+    ? Object.freeze({
+        accountId: values.R2_ACCOUNT_ID,
+        bucketName: values.R2_BUCKET_NAME,
+        accessKeyId: values.R2_ACCESS_KEY_ID,
+        secretAccessKey: values.R2_SECRET_ACCESS_KEY
+      })
+    : null
 });

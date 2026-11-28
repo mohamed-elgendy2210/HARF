@@ -72,8 +72,20 @@ function getUploadContentType(file, kind) {
 }
 
 async function uploadDirectlyToBlob(file, kind, intent) {
-  const { put } = await import('@vercel/blob/client');
   const contentType = getUploadContentType(file, kind);
+  if (intent.url) {
+    if (file.size > intent.maximumSizeInBytes) {
+      throw new Error('حجم الملف يتجاوز الحد المسموح لهذا النوع.');
+    }
+    const response = await fetch(intent.url, {
+      method: 'PUT',
+      headers: { 'Content-Type': contentType },
+      body: file
+    });
+    if (!response.ok) throw new Error(`تعذر رفع الملف إلى التخزين السحابي (${response.status}).`);
+    return;
+  }
+  const { put } = await import('@vercel/blob/client');
   await put(intent.pathname, file, {
     access: 'private',
     token: intent.token,

@@ -341,7 +341,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
 
   const counts = useMemo(() => ({
     total: accounts.length,
-    pending: accounts.filter((account) => account.approvalStatus === 'pending').length,
+    pending: accounts.filter((account) => account.role === 'specialist' && account.approvalStatus === 'pending').length,
     parents: accounts.filter((account) => account.role === 'parent').length,
     specialists: accounts.filter((account) => account.role === 'specialist').length,
     suspended: accounts.filter((account) => account.accountStatus === 'suspended').length
@@ -350,7 +350,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
   const visibleAccounts = useMemo(() => {
     const query = search.trim().toLocaleLowerCase();
     return accounts.filter((account) => {
-      if (filter === 'pending' && account.approvalStatus !== 'pending') return false;
+      if (filter === 'pending' && (account.role !== 'specialist' || account.approvalStatus !== 'pending')) return false;
       if (filter === 'parents' && account.role !== 'parent') return false;
       if (filter === 'specialists' && account.role !== 'specialist') return false;
       if (filter === 'suspended' && account.accountStatus !== 'suspended') return false;
@@ -657,7 +657,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
         )}
 
         <div className="admin-dashboard-account__actions">
-          {hasPermission('users.approve') && account.approvalStatus !== 'approved' && (
+          {account.role === 'specialist' && hasPermission('users.approve') && account.approvalStatus !== 'approved' && (
             <button
               type="button"
               className="button button--small button--primary"
@@ -667,7 +667,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
               اعتماد
             </button>
           )}
-          {hasPermission('users.approve') && account.approvalStatus !== 'rejected' && (
+          {account.role === 'specialist' && hasPermission('users.approve') && account.approvalStatus !== 'rejected' && (
             <button
               type="button"
               className="button button--small button--outline"
@@ -677,7 +677,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
               رفض
             </button>
           )}
-          {hasPermission('users.delete') && account.approvalStatus === 'pending' && (
+          {account.role === 'specialist' && hasPermission('users.delete') && account.approvalStatus === 'pending' && (
             <button
               type="button"
               className="button button--small button--outline"
@@ -1199,16 +1199,16 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                   <div className="admin-dashboard-panel__heading">
                     <div>
                       <h2>طلبات تحتاج مراجعة</h2>
-                      <p>الحسابات الأحدث التي لم يُحسم اعتمادها بعد.</p>
+                      <p>طلبات الأخصائيين التي تنتظر مراجعة الإدارة.</p>
                     </div>
                     <button type="button" className="button button--small button--outline" onClick={() => showAccounts('pending')}>
                       عرض كل الطلبات
                     </button>
                   </div>
-                  {accounts.filter((account) => account.approvalStatus === 'pending').length === 0
+                  {accounts.filter((account) => account.role === 'specialist' && account.approvalStatus === 'pending').length === 0
                     ? <p className="dashboard-empty-state">لا توجد طلبات اعتماد معلّقة ضمن الحسابات المعروضة.</p>
                     : <div className="admin-dashboard-account-list">
-                      {accounts.filter((account) => account.approvalStatus === 'pending').slice(0, 4).map(renderAccountCard)}
+                      {accounts.filter((account) => account.role === 'specialist' && account.approvalStatus === 'pending').slice(0, 4).map(renderAccountCard)}
                     </div>}
                 </section>
               </>
@@ -1218,8 +1218,8 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
           <section className="admin-dashboard__content admin-dashboard-panel">
             <div className="admin-dashboard-panel__heading">
               <div>
-                <h2>مراجعة حسابات أولياء الأمور والأخصائيين</h2>
-                <p>اعتماد الحسابات وإيقافها أو إعادة تفعيلها. ملف الأخصائي العام يعرض حالة الاكتمال فقط.</p>
+                <h2>إدارة حسابات أولياء الأمور والأخصائيين</h2>
+                <p>تُعتمد حسابات أولياء الأمور تلقائيًا، ويجب تأكيد البريد لاستخدام الخدمات؛ مراجعة الاعتماد مطلوبة للأخصائيين فقط.</p>
               </div>
               <button type="button" className="button button--small button--outline" disabled={loading} onClick={loadAccounts}>
                 تحديث القائمة

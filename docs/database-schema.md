@@ -13,7 +13,7 @@ This schema is implemented with Mongoose models in `apps/api/src/models/`. Mongo
 | `role` | enum `parent`, `specialist`, `admin` | Parent/specialist roles are assigned at registration; administrator roles are provisioned by authorized administrators or the CLI |
 | `adminRoleId` | nullable reference to `roles` | Database-backed permission set for admin accounts; ignored for parent/specialist accounts |
 | `emailVerifiedAt` | nullable Date | Verification state |
-| `approvalStatus` | enum `pending`, `approved`, `rejected` | Administrator approval for parent/specialist accounts |
+| `approvalStatus` | enum `pending`, `approved`, `rejected` | Parent accounts are approved automatically; specialist accounts require administrator review |
 | `accountStatus` | enum `active`, `suspended` | Suspension state; checked every authenticated request |
 | `parentProfile` | strict nested schema | Parent display name |
 | `professionalProfile` | strict nested schema | Specialist display name, specialty, credentials, bio, and explicit public-listing opt-in |
@@ -174,10 +174,10 @@ Indexes: `{ recipientUserId: 1, createdAt: -1, _id: -1 }`, `{ recipientUserId: 1
 ## Consistency and authorization rules
 
 1. Public signup only permits `parent` or `specialist`; registration schemas reject unknown fields.
-2. Parent/specialist start with `approvalStatus: pending`; verification never grants approval.
-3. Account access is distinct from protected-feature access: an authenticated pending account can inspect its own status and finish its own specialist profile. All protected features require a verified, approved, active account (or an administrator).
+2. New parent accounts start approved and require email verification; new specialists start pending and require administrator review after email verification. Legacy pending parents are automatically approved when they log in or use an existing session. Rejected specialists remain rejected.
+3. Account access is distinct from protected-feature access: an authenticated pending specialist can inspect their own status and finish their own professional profile. All protected features require a verified, approved, active account (or an administrator).
 4. Admin accounts cannot be registered through HTTP. The local/operations provisioning CLI creates the initial administrator from ephemeral environment input.
-5. Approval endpoints only change approval state for parent/specialist targets; self-approval, role changes, or changes to subscription/permissions are not exposed.
+5. Approval and pending-registration removal endpoints only accept specialist accounts; parent accounts cannot be held for or subjected to administrator review. Self-approval, role changes, or changes to subscription/permissions are not exposed.
 6. Specialist profile writes are scoped to the authenticated user. Directory reads return only approved, verified, active, complete, explicitly opted-in profiles.
 7. Every authenticated request resolves its session to the owning user; client-supplied account IDs do not select account records for self-service operations.
 8. Mutating browser requests require a configured Origin and a session-bound CSRF token where authenticated; cookies are HttpOnly, SameSite=Lax and Secure in production.

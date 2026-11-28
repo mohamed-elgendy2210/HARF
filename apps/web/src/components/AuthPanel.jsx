@@ -328,7 +328,9 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
         if (result.user) {
           handleSession(result);
           setView('account');
-          setNotice('تم إنشاء الحساب. راجع بريدك الإلكتروني لتأكيده، وبعدها تنتظر مراجعة الإدارة.');
+          setNotice(specialistRegistration
+            ? 'تم إنشاء الحساب. راجع بريدك الإلكتروني، وسيبقى طلب الأخصائي بانتظار مراجعة الإدارة.'
+            : 'تم إنشاء الحساب بنجاح. أكّد بريدك الإلكتروني لتتمكن من استخدام حسابك؛ لا يحتاج حساب وليّ الأمر إلى مراجعة الإدارة.');
         } else {
           setNotice('إذا كان إنشاء الحساب ممكنًا، ستصلك رسالة بالبريد الإلكتروني. إذا كان لديك حساب، سجّل الدخول أو استعد كلمة المرور.');
           setView('login');

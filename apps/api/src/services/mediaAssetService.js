@@ -200,7 +200,7 @@ export class MediaAssetService {
     if (!Object.hasOwn(MAX_SIZES, expectedKind)) {
       throw new AppError(400, 'INVALID_MEDIA_KIND', 'Choose a supported media type.');
     }
-    if (!this.storage.useBlob) return null;
+    if (!this.storage.useBlob && !this.storage.useR2) return null;
 
     const storageName = randomUUID();
     const token = await this.storage.createClientUploadToken(storageName, {

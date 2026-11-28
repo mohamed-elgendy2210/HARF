@@ -59,6 +59,15 @@ export function createAuthRepository() {
     findUserById(id) {
       return User.findById(id).populate('adminRoleId');
     },
+    approvePendingParent(userId) {
+      return User.findOneAndUpdate({
+        _id: userId,
+        role: 'parent',
+        approvalStatus: 'pending'
+      }, {
+        $set: { approvalStatus: 'approved' }
+      }, { new: true, runValidators: true }).populate('adminRoleId');
+    },
     listParentAccounts() {
       return User.find({ role: 'parent' })
         .sort({ createdAt: -1 })
@@ -157,13 +166,13 @@ export function createAuthRepository() {
     deletePendingAccount(userId) {
       return User.findOneAndDelete({
         _id: userId,
-        role: { $in: ['parent', 'specialist'] },
+        role: 'specialist',
         approvalStatus: 'pending'
       });
     },
     updateApprovalStatus(userId, approvalStatus) {
       return User.findOneAndUpdate(
-        { _id: userId, role: { $in: ['parent', 'specialist'] } },
+        { _id: userId, role: 'specialist' },
         { $set: { approvalStatus } },
         { new: true, runValidators: true }
       );

@@ -787,6 +787,12 @@ function createMemoryRepository() {
     async findUserById(id) {
       return users.get(String(id)) ?? null;
     },
+    async approvePendingParent(id) {
+      const user = users.get(String(id));
+      if (!user || user.role !== 'parent' || user.approvalStatus !== 'pending') return null;
+      user.approvalStatus = 'approved';
+      return user;
+    },
     async listPublicSpecialists() {
       return [...users.values()].filter((user) => user.role === 'specialist'
         && user.approvalStatus === 'approved'
@@ -849,13 +855,13 @@ function createMemoryRepository() {
     },
     async deletePendingAccount(id) {
       const user = users.get(String(id));
-      if (!user || !['parent', 'specialist'].includes(user.role) || user.approvalStatus !== 'pending') return null;
+      if (!user || user.role !== 'specialist' || user.approvalStatus !== 'pending') return null;
       users.delete(String(id));
       return user;
     },
     async updateApprovalStatus(id, approvalStatus) {
       const user = users.get(String(id));
-      if (!user || !['parent', 'specialist'].includes(user.role)) return null;
+      if (!user || user.role !== 'specialist') return null;
       user.approvalStatus = approvalStatus;
       return user;
     },
@@ -2225,17 +2231,26 @@ test('specialist schedules reserve overlapping slots atomically and requests exp
   assert.ok(repository.gameLibraryRepository);
 });
 
-test('registration rejects privilege fields and only creates pending parent/specialist accounts', async () => {
+test('registration auto-approves parents, keeps specialists pending, and rejects privilege fields', async () => {
   const response = await registerAccount('parent', 'PARENT@Harf.Test');
   assert.equal(response.status, 202);
   const payload = await response.json();
   assert.equal(payload.user.role, 'parent');
-  assert.equal(payload.user.approvalStatus, 'pending');
+  assert.equal(payload.user.approvalStatus, 'approved');
   assert.equal(payload.user.emailVerified, false);
   assert.equal(Object.hasOwn(payload.user, 'passwordHash'), false);
   assert.equal(repository.users.get(payload.user.id).email, 'parent@harf.test');
-  assert.equal(repository.users.get(payload.user.id).approvalStatus, 'pending');
+  assert.equal(repository.users.get(payload.user.id).approvalStatus, 'approved');
   assert.match(cookieFrom(response), /^harf\.sid=/);
+  assert.equal(storedNotifications.some((notification) => notification.resourceId === payload.user.id
+    && notification.type === 'account_pending_review'), false);
+  const specialistResponse = await registerAccount('specialist', 'new-specialist@harf.test');
+  const specialist = await specialistResponse.json();
+  assert.equal(specialist.user.role, 'specialist');
+  assert.equal(specialist.user.approvalStatus, 'pending');
+  assert.equal(specialist.user.emailVerified, false);
+  assert.equal(storedNotifications.some((notification) => notification.resourceId === specialist.user.id
+    && notification.type === 'account_pending_review'), true);
   const duplicate = await authService.register({
     role: 'parent',
     email: 'parent@harf.test',
@@ -2246,7 +2261,54 @@ test('registration rejects privilege fields and only creates pending parent/spec
   assert.equal(duplicate.session, null);
 });
 
-test('Google sign-in creates verified parent accounts and reuses the linked identity', async () => {
+test('legacy pending parent accounts are auto-approved at login and session lookup', async () => {
+  const pendingParent = await repository.createUser({
+    email: 'legacy-parent-login@harf.test',
+    passwordHash: await hashPassword('legacy parent login password'),
+    role: 'parent',
+    emailVerifiedAt: null,
+    approvalStatus: 'pending',
+    accountStatus: 'active',
+    parentProfile: { displayName: 'ولي أمر قديم' }
+  });
+  const login = await request('/auth/login', {
+    method: 'POST',
+    body: { email: pendingParent.email, password: 'legacy parent login password' }
+  });
+  assert.equal(login.status, 200);
+  assert.equal((await login.json()).user.approvalStatus, 'approved');
+
+  const pendingSessionParent = await repository.createUser({
+    email: 'legacy-parent-session@harf.test',
+    passwordHash: await hashPassword('legacy parent session password'),
+    role: 'parent',
+    emailVerifiedAt: new Date(),
+    approvalStatus: 'pending',
+    accountStatus: 'active',
+    parentProfile: { displayName: 'ولي أمر قديم' }
+  });
+  const session = await authService.createSession(pendingSessionParent);
+  const sessionResponse = await request('/auth/session', { cookie: `harf.sid=${session.rawToken}` });
+  assert.equal(sessionResponse.status, 200);
+  assert.equal((await sessionResponse.json()).user.approvalStatus, 'approved');
+
+  const concurrentParent = await repository.createUser({
+    email: 'legacy-parent-concurrent@harf.test',
+    passwordHash: await hashPassword('legacy parent concurrent password'),
+    role: 'parent',
+    emailVerifiedAt: null,
+    approvalStatus: 'pending',
+    accountStatus: 'active',
+    parentProfile: { displayName: 'ولي أمر قديم' }
+  });
+  const concurrentApprovals = await Promise.all([
+    authService.ensureParentApproved(concurrentParent),
+    authService.ensureParentApproved(concurrentParent)
+  ]);
+  assert.deepEqual(concurrentApprovals.map(({ approvalStatus }) => approvalStatus), ['approved', 'approved']);
+});
+
+test('Google sign-in creates approved verified parent accounts and reuses the linked identity', async () => {
   googleIdentityResponse = {
     sub: 'google-subject-parent-1',
     email: 'google-parent@harf.test',
@@ -2262,7 +2324,7 @@ test('Google sign-in creates verified parent accounts and reuses the linked iden
   const firstResult = await firstResponse.json();
   assert.equal(firstResult.user.role, 'parent');
   assert.equal(firstResult.user.emailVerified, true);
-  assert.equal(firstResult.user.approvalStatus, 'pending');
+  assert.equal(firstResult.user.approvalStatus, 'approved');
   assert.equal(firstResult.user.email, 'google-parent@harf.test');
   assert.equal(Object.hasOwn(firstResult.user, 'googleSubject'), false);
 
@@ -2358,7 +2420,7 @@ test('specialist profile completeness rejects names corrupted to question marks'
   }), true);
 });
 
-test('verification is one-time and does not bypass administrator approval', async () => {
+test('parent email verification is one-time and does not require administrator approval', async () => {
   const email = 'verify@harf.test';
   await registerAccount('parent', email);
   const verificationUrl = verificationEmails.at(-1).verificationUrl;
@@ -2367,12 +2429,12 @@ test('verification is one-time and does not bypass administrator approval', asyn
   assert.equal(first.status, 200);
   const account = (await first.json()).user;
   assert.equal(account.emailVerified, true);
-  assert.equal(account.approvalStatus, 'pending');
+  assert.equal(account.approvalStatus, 'approved');
   const second = await request('/auth/email/verify', { method: 'POST', body: { token } });
   assert.equal(second.status, 400);
 });
 
-test('pending users cannot access admin APIs and cannot forge session CSRF state', async () => {
+test('parent users cannot access admin APIs or forge session CSRF state', async () => {
   const registered = await registerAccount('parent', 'pending@harf.test');
   const payload = await registered.json();
   const cookie = cookieFrom(registered);
@@ -2388,7 +2450,7 @@ test('pending users cannot access admin APIs and cannot forge session CSRF state
   assert.equal(fakeCsrf.status, 403);
 
   const account = repository.users.get(payload.user.id);
-  assert.equal(account.approvalStatus, 'pending');
+  assert.equal(account.approvalStatus, 'approved');
 });
 
 test('parent child profiles and consent history are isolated by owner and protected account state', async () => {
@@ -3444,12 +3506,21 @@ test('administrator reports and exports are role-restricted and notifications ar
   const adminCookie = `harf.sid=${adminSession.rawToken}`;
   const pendingAccount = await repository.createUser({
     email: 'phase10-pending@harf.test',
-    passwordHash: await hashPassword('pending parent account password'),
-    role: 'parent',
+    passwordHash: await hashPassword('pending specialist account password'),
+    role: 'specialist',
     emailVerifiedAt: new Date(),
     approvalStatus: 'pending',
     accountStatus: 'active',
-    parentProfile: { displayName: 'Pending Parent' }
+    professionalProfile: {
+      displayName: 'أخصائي للمراجعة',
+      specialty: 'تخاطب',
+      credentials: 'مؤهل مهني',
+      bio: 'نبذة مهنية',
+      publicListing: false,
+      profilePhoto: { assetId: 'profile-photo', contentType: 'image/png', size: 1 },
+      medicalCardFront: { assetId: 'card-front', contentType: 'image/png', size: 1 },
+      medicalCardBack: { assetId: 'card-back', contentType: 'image/png', size: 1 }
+    }
   });
   const approvalResponse = await request(`/admin/accounts/${pendingAccount._id}/approval`, {
     method: 'PATCH',
@@ -4135,12 +4206,42 @@ test('administrator game library verifies uploads and publishes immutable game v
   assert.equal(oversized.status, 413);
 });
 
-test('admin-only approval rejects parent actors and does not accept role or permission changes', async () => {
+test('only specialist accounts can be reviewed and approval rejects parent targets', async () => {
   const parentResponse = await registerAccount('parent', 'not-admin@harf.test');
   const parentCookie = cookieFrom(parentResponse);
   const parentSession = await request('/auth/session', { cookie: parentCookie });
   const parentCsrf = (await parentSession.json()).csrfToken;
-  const targetId = [...repository.users.values()].find((user) => user.email === 'verify@harf.test')._id;
+  const imageBytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64');
+  const documents = await specialistDocumentService.storeRequired(Object.fromEntries(
+    ['profilePhoto', 'medicalCardFront', 'medicalCardBack']
+      .map((field) => [field, [{ buffer: imageBytes }]])
+  ));
+  const pendingSpecialist = await repository.createUser({
+    email: 'review-specialist@harf.test',
+    passwordHash: await hashPassword('specialist password for review'),
+    role: 'specialist',
+    emailVerifiedAt: new Date(),
+    approvalStatus: 'pending',
+    accountStatus: 'active',
+    professionalProfile: {
+      displayName: 'أخصائي للمراجعة',
+      specialty: 'تخاطب',
+      credentials: 'مؤهل مهني',
+      bio: 'نبذة مهنية',
+      publicListing: false,
+      ...documents
+    }
+  });
+  const targetId = String(pendingSpecialist._id);
+  const legacyPendingParent = await repository.createUser({
+    email: 'legacy-pending-parent@harf.test',
+    passwordHash: await hashPassword('legacy parent account password'),
+    role: 'parent',
+    emailVerifiedAt: new Date(),
+    approvalStatus: 'pending',
+    accountStatus: 'active',
+    parentProfile: { displayName: 'ولي أمر قديم' }
+  });
 
   const forbidden = await request(`/admin/accounts/${targetId}/approval`, {
     method: 'PATCH',
@@ -4160,6 +4261,15 @@ test('admin-only approval rejects parent actors and does not accept role or perm
   const adminSession = await request('/auth/session', { cookie: adminCookie });
   const adminCsrf = (await adminSession.json()).csrfToken;
 
+  const parentApproval = await request(`/admin/accounts/${legacyPendingParent._id}/approval`, {
+    method: 'PATCH',
+    cookie: adminCookie,
+    csrfToken: adminCsrf,
+    body: { approvalStatus: 'approved' }
+  });
+  assert.equal(parentApproval.status, 409);
+  assert.equal(legacyPendingParent.approvalStatus, 'pending');
+
   const attemptedPrivilegeChange = await request(`/admin/accounts/${targetId}/approval`, {
     method: 'PATCH',
     cookie: adminCookie,
@@ -4176,12 +4286,12 @@ test('admin-only approval rejects parent actors and does not accept role or perm
   });
   assert.equal(approved.status, 200);
   assert.equal((await approved.json()).user.approvalStatus, 'approved');
-  assert.equal(repository.users.get(targetId).role, 'parent');
+  assert.equal(repository.users.get(targetId).role, 'specialist');
   assert.ok(repository.auditEvents.some((event) => event.action === 'admin.account_approval_changed'));
 
   const targetLogin = await request('/auth/login', {
     method: 'POST',
-    body: { email: 'verify@harf.test', password: 'correct horse battery staple' }
+    body: { email: 'review-specialist@harf.test', password: 'specialist password for review' }
   });
   assert.equal(targetLogin.status, 200);
   const rejected = await request(`/admin/accounts/${targetId}/approval`, {
@@ -4201,7 +4311,7 @@ test('admin-only approval rejects parent actors and does not accept role or perm
   assert.equal(reapproved.status, 200);
   const freshTargetLogin = await request('/auth/login', {
     method: 'POST',
-    body: { email: 'verify@harf.test', password: 'correct horse battery staple' }
+    body: { email: 'review-specialist@harf.test', password: 'specialist password for review' }
   });
   const targetCookie = cookieFrom(freshTargetLogin);
   const suspended = await request(`/admin/accounts/${targetId}/status`, {
@@ -4249,15 +4359,15 @@ test('admin APIs enforce the assigned role permissions server-side', async () =>
   await repository.deleteAdministrator(limitedAdmin._id);
 });
 
-test('admin can remove only pending registration requests and removal invalidates sessions', async () => {
+test('admin can remove only pending specialist registrations', async () => {
   const pendingUser = await repository.createUser({
     email: 'remove-pending@harf.test',
     passwordHash: await hashPassword('pending account password'),
-    role: 'parent',
+    role: 'specialist',
     emailVerifiedAt: new Date(),
     approvalStatus: 'pending',
     accountStatus: 'active',
-    parentProfile: { displayName: 'Harf Test' }
+    professionalProfile: { displayName: 'أخصائي بانتظار المراجعة' }
   });
   const pendingSession = await authService.createSession(pendingUser);
   const pendingCookie = `harf.sid=${pendingSession.rawToken}`;
@@ -4276,6 +4386,23 @@ test('admin can remove only pending registration requests and removal invalidate
   assert.equal((await request('/auth/me', { cookie: pendingCookie })).status, 401);
   assert.ok(repository.auditEvents.some((event) => event.action === 'admin.pending_account_deleted'
     && event.targetUserId === pendingUser._id));
+
+  const legacyPendingParent = await repository.createUser({
+    email: 'remove-legacy-parent@harf.test',
+    passwordHash: await hashPassword('legacy parent account password'),
+    role: 'parent',
+    emailVerifiedAt: new Date(),
+    approvalStatus: 'pending',
+    accountStatus: 'active',
+    parentProfile: { displayName: 'ولي أمر قديم' }
+  });
+  const parentRemoval = await request(`/admin/accounts/${legacyPendingParent._id}`, {
+    method: 'DELETE',
+    cookie: adminCookie,
+    csrfToken: adminCsrf
+  });
+  assert.equal(parentRemoval.status, 404);
+  assert.equal(repository.users.has(String(legacyPendingParent._id)), true);
 
   const approved = await createApprovedParent('retain-approved@harf.test');
   const rejected = await request(`/admin/accounts/${approved.user._id}`, {
@@ -4515,8 +4642,17 @@ test('specialist document storage rejects missing and signature-mismatched image
 });
 
 test('password reset consumes its token and revokes previous sessions', async () => {
-  const registered = await registerAccount('parent', 'reset@harf.test');
-  const cookie = cookieFrom(registered);
+  const user = await repository.createUser({
+    email: 'reset@harf.test',
+    passwordHash: await hashPassword('old secure password phrase'),
+    role: 'parent',
+    emailVerifiedAt: new Date(),
+    approvalStatus: 'approved',
+    accountStatus: 'active',
+    parentProfile: { displayName: 'Harf Test' }
+  });
+  const previousSession = await authService.createSession(user);
+  const cookie = `harf.sid=${previousSession.rawToken}`;
   const requestReset = await request('/auth/password/forgot', {
     method: 'POST',
     body: { email: 'reset@harf.test' }
