@@ -6,6 +6,7 @@ import NotificationCenter from './NotificationCenter.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import ParentTestimonials from './ParentTestimonials.jsx';
 import AppointmentMeeting, { AppointmentJoinButton } from './appointments/AppointmentMeeting.jsx';
+import defaultSpecialistImage from '../../../../Branding/Character/have-Idea.png';
 
 const ageBands = [
   { value: '', label: 'يفضل عدم المشاركة' },
@@ -1688,15 +1689,19 @@ export default function ParentDashboard({
                 {specialists.map((specialist) => (
                   <article className={`specialist-card${selectedSpecialistId === specialist.id ? ' specialist-card--selected' : ''}`} key={specialist.id}>
                     <span className="specialist-card__portrait-wrap">
-                      <span className="specialist-card__icon" aria-hidden="true">✦</span>
-                      {specialist.profilePhotoUrl && (
-                        <img
-                          className="specialist-card__portrait specialist-card__portrait--landscape"
-                          src={getApiUrl(specialist.profilePhotoUrl)}
-                          alt={`الصورة الشخصية لـ${displayNameOrFallback(specialist.displayName)}`}
-                          onError={(event) => { event.currentTarget.hidden = true; }}
-                        />
-                      )}
+                      <img
+                        className="specialist-card__portrait specialist-card__portrait--landscape"
+                        src={specialist.profilePhotoUrl
+                          ? getApiUrl(specialist.profilePhotoUrl)
+                          : defaultSpecialistImage}
+                        alt={specialist.profilePhotoUrl
+                          ? `الصورة الشخصية لـ${displayNameOrFallback(specialist.displayName)}`
+                          : `صورة بديلة للأخصائي ${displayNameOrFallback(specialist.displayName)}`}
+                        onError={(event) => {
+                          event.currentTarget.onerror = null;
+                          event.currentTarget.src = defaultSpecialistImage;
+                        }}
+                      />
                     </span>
                     <h3>{displayNameOrFallback(specialist.displayName)}</h3>
                     <strong>{specialist.specialty}</strong>
@@ -1810,9 +1815,17 @@ export default function ParentDashboard({
                   <article className="parent-appointment-card" key={appointment.id}>
                     <header className="parent-appointment-card__header">
                       <div className="parent-appointment-specialist">
-                        {appointment.specialistProfilePhotoUrl && (
-                          <img src={getApiUrl(appointment.specialistProfilePhotoUrl)} alt="" loading="lazy" />
-                        )}
+                        <img
+                          src={appointment.specialistProfilePhotoUrl
+                            ? getApiUrl(appointment.specialistProfilePhotoUrl)
+                            : defaultSpecialistImage}
+                          alt=""
+                          loading="lazy"
+                          onError={(event) => {
+                            event.currentTarget.onerror = null;
+                            event.currentTarget.src = defaultSpecialistImage;
+                          }}
+                        />
                         <div>
                           <h4>{displayNameOrFallback(appointment.specialistName)}</h4>
                           <p>للطفل: {appointment.childName || 'ملف طفل'}</p>

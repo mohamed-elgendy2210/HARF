@@ -11,6 +11,7 @@ const homepageSchema = new mongoose.Schema({
 const platformSettingsSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true, enum: ['platform'] },
   logoAssetId: { type: mongoose.Schema.Types.ObjectId, ref: 'MediaAsset', default: null },
+  specialistPlaceholderAssetId: { type: mongoose.Schema.Types.ObjectId, ref: 'MediaAsset', default: null },
   heroImageAssetIds: {
     type: [{ type: mongoose.Schema.Types.ObjectId, ref: 'MediaAsset' }],
     default: [],

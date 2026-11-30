@@ -549,6 +549,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           logoAssetId: platformSettings.logoAssetId,
+          specialistPlaceholderAssetId: platformSettings.specialistPlaceholderAssetId,
           heroImageAssetIds: platformSettings.heroImageAssetIds ?? [],
           colors: platformSettings.colors,
           homepage: platformSettings.homepage
@@ -1037,6 +1038,33 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                           crossOrigin="use-credentials"
                         />
                         <span>معاينة الشعار</span>
+                      </div>
+                    )}
+                  </section>
+
+                  <section className="admin-platform-settings__section">
+                    <h3>صورة بديل الأخصائيين</h3>
+                    <p>اختر صورة تظهر للأخصائيين الذين لم يضيفوا صورة شخصية في دليل الأخصائيين وملفات الحجز.</p>
+                    <label>اختيار الصورة البديلة
+                      <select value={platformSettings.specialistPlaceholderAssetId ?? ''}
+                        onChange={(event) => setPlatformSettings((current) => ({
+                          ...current,
+                          specialistPlaceholderAssetId: event.target.value || null
+                        }))}>
+                        <option value="">استخدام الصورة الافتراضية</option>
+                        {platformImages.filter((asset) => asset.kind === 'image').map((asset) => (
+                          <option key={asset.id} value={asset.id}>{asset.displayName}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {platformSettings.specialistPlaceholderAssetId && (
+                      <div className="admin-platform-settings__logo-preview">
+                        <img
+                          src={getApiUrl(`/api/v1/admin/assets/${platformSettings.specialistPlaceholderAssetId}/preview`)}
+                          alt="معاينة صورة بديل الأخصائيين"
+                          crossOrigin="use-credentials"
+                        />
+                        <span>معاينة الصورة البديلة</span>
                       </div>
                     )}
                   </section>

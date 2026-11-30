@@ -10,6 +10,7 @@ const homepage = z.object({
 }).strict();
 export const platformSettingsSchema = z.object({
   logoAssetId: z.string().regex(/^[a-f\d]{24}$/i).nullable(),
+  specialistPlaceholderAssetId: z.string().regex(/^[a-f\d]{24}$/i).nullable().optional().default(null),
   heroImageAssetIds: z.array(z.string().regex(/^[a-f\d]{24}$/i)).max(8).default([])
     .refine((assetIds) => new Set(assetIds).size === assetIds.length, 'Hero images must be unique.'),
   colors: z.object({

@@ -180,7 +180,11 @@ export function createGameLibraryRepository() {
         GameDefinition.exists({ draftAssetIds: assetId }),
         GameVersion.exists({ assetIds: assetId }),
         PlatformSettings.exists({
-          $or: [{ logoAssetId: assetId }, { heroImageAssetIds: assetId }]
+          $or: [
+            { logoAssetId: assetId },
+            { specialistPlaceholderAssetId: assetId },
+            { heroImageAssetIds: assetId }
+          ]
         }),
         LearningLevel.exists({ coverImageAssetId: assetId }),
         RewardDefinition.exists({ imageAssetId: assetId })
@@ -192,8 +196,12 @@ export function createGameLibraryRepository() {
         GameDefinition.find({ draftAssetIds: assetId }).select('gameId draftContent').lean(),
         GameVersion.find({ assetIds: assetId }).select('gameId version content').lean(),
         PlatformSettings.find({
-          $or: [{ logoAssetId: assetId }, { heroImageAssetIds: assetId }]
-        }).select('logoAssetId heroImageAssetIds').lean()
+          $or: [
+            { logoAssetId: assetId },
+            { specialistPlaceholderAssetId: assetId },
+            { heroImageAssetIds: assetId }
+          ]
+        }).select('logoAssetId specialistPlaceholderAssetId heroImageAssetIds').lean()
       ]);
       const uses = [];
       const addContentUses = (gameId, title, source, version, content) => {
@@ -245,6 +253,15 @@ export function createGameLibraryRepository() {
             source: 'إعدادات المنصة',
             version: null,
             location: 'شعار المنصة'
+          });
+        }
+        if (String(settings.specialistPlaceholderAssetId) === String(assetId)) {
+          uses.push({
+            gameId: 'platform-settings',
+            title: 'دليل الأخصائيين',
+            source: 'إعدادات المنصة',
+            version: null,
+            location: 'صورة بديل الأخصائيين'
           });
         }
         if ((settings.heroImageAssetIds ?? []).some((id) => String(id) === String(assetId))) {
@@ -400,6 +417,10 @@ export function createGameLibraryRepository() {
         PlatformSettings.updateMany(
           { logoAssetId: assetId },
           { $set: { logoAssetId: null } }
+        ),
+        PlatformSettings.updateMany(
+          { specialistPlaceholderAssetId: assetId },
+          { $set: { specialistPlaceholderAssetId: null } }
         ),
         PlatformSettings.updateMany(
           { heroImageAssetIds: assetId },

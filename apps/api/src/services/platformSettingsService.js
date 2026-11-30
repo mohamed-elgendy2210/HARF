@@ -3,6 +3,8 @@ import { AppError } from '../middleware/errors.js';
 const DEFAULT_SETTINGS = Object.freeze({
   logoAssetId: null,
   logoUrl: null,
+  specialistPlaceholderAssetId: null,
+  specialistPlaceholderUrl: null,
   heroImageAssetIds: [],
   heroImages: [],
   colors: {
@@ -23,12 +25,16 @@ const DEFAULT_SETTINGS = Object.freeze({
   }
 });
 
-function serialize(settings, heroImages = [], logoAvailable = true) {
+function serialize(settings, heroImages = [], logoAvailable = true, specialistPlaceholderAvailable = true) {
   if (!settings) return DEFAULT_SETTINGS;
   const logoAssetId = settings.logoAssetId ? String(settings.logoAssetId) : null;
   return {
     logoAssetId,
     logoUrl: logoAssetId && logoAvailable ? `/api/v1/platform/logo/${logoAssetId}` : null,
+    specialistPlaceholderAssetId: settings.specialistPlaceholderAssetId ? String(settings.specialistPlaceholderAssetId) : null,
+    specialistPlaceholderUrl: settings.specialistPlaceholderAssetId && specialistPlaceholderAvailable
+      ? `/api/v1/platform/specialist-placeholder/${String(settings.specialistPlaceholderAssetId)}`
+      : null,
     heroImageAssetIds: heroImages.map(({ id }) => String(id)),
     heroImages,
     colors: { ...DEFAULT_SETTINGS.colors, ...(settings.colors ?? {}) },
@@ -46,20 +52,22 @@ export class PlatformSettingsService {
 
   async getPublicSettings() {
     const settings = await this.repository.getSettings();
-    const [heroImages, logoAvailable] = await Promise.all([
+    const [heroImages, logoAvailable, specialistPlaceholderAvailable] = await Promise.all([
       this.getAvailableHeroImages(settings),
-      this.isLogoAvailable(settings)
+      this.isLogoAvailable(settings),
+      this.isSpecialistPlaceholderAvailable(settings)
     ]);
-    return serialize(settings, heroImages, logoAvailable);
+    return serialize(settings, heroImages, logoAvailable, specialistPlaceholderAvailable);
   }
 
   async getAdminSettings() {
     const settings = await this.repository.getSettings();
-    const [heroImages, logoAvailable] = await Promise.all([
+    const [heroImages, logoAvailable, specialistPlaceholderAvailable] = await Promise.all([
       this.getAvailableHeroImages(settings),
-      this.isLogoAvailable(settings)
+      this.isLogoAvailable(settings),
+      this.isSpecialistPlaceholderAvailable(settings)
     ]);
-    return serialize(settings, heroImages, logoAvailable);
+    return serialize(settings, heroImages, logoAvailable, specialistPlaceholderAvailable);
   }
 
   async getAvailableHeroImages(settings) {
@@ -82,6 +90,12 @@ export class PlatformSettingsService {
     return Boolean(asset && await this.mediaAssetService.isAvailable(asset));
   }
 
+  async isSpecialistPlaceholderAvailable(settings) {
+    if (!settings?.specialistPlaceholderAssetId) return false;
+    const asset = await this.repository.findActiveImageAsset(settings.specialistPlaceholderAssetId);
+    return Boolean(asset && await this.mediaAssetService.isAvailable(asset));
+  }
+
   async readPublicLogo(assetId) {
     const settings = await this.repository.getSettings();
     if (!settings?.logoAssetId || String(settings.logoAssetId) !== String(assetId)) return null;
@@ -99,11 +113,26 @@ export class PlatformSettingsService {
     return this.mediaAssetService.readAssetFile(asset);
   }
 
+  async readSpecialistPlaceholder(assetId) {
+    const settings = await this.repository.getSettings();
+    if (!settings?.specialistPlaceholderAssetId
+      || String(settings.specialistPlaceholderAssetId) !== String(assetId)) return null;
+    const asset = await this.repository.findActiveImageAsset(assetId);
+    if (!asset) return null;
+    return this.mediaAssetService.readAssetFile(asset);
+  }
+
   async updateSettings(actor, input) {
     if (input.logoAssetId) {
       const asset = await this.repository.findActiveImageAsset(input.logoAssetId);
       if (!asset || !(await this.mediaAssetService.isAvailable(asset))) {
         throw new AppError(400, 'PLATFORM_LOGO_INVALID', 'اختر صورة نشطة ومتاحة من مكتبة الوسائط لتكون شعار المنصة.');
+      }
+    }
+    if (input.specialistPlaceholderAssetId) {
+      const asset = await this.repository.findActiveImageAsset(input.specialistPlaceholderAssetId);
+      if (!asset || !(await this.mediaAssetService.isAvailable(asset))) {
+        throw new AppError(400, 'SPECIALIST_PLACEHOLDER_INVALID', 'اختر صورة نشطة ومتاحة من مكتبة الوسائط لتكون صورة البديل للأخصائيين.');
       }
     }
     for (const assetId of input.heroImageAssetIds ?? []) {
@@ -114,6 +143,7 @@ export class PlatformSettingsService {
     }
     const updates = {
       logoAssetId: input.logoAssetId,
+      specialistPlaceholderAssetId: input.specialistPlaceholderAssetId,
       heroImageAssetIds: input.heroImageAssetIds ?? [],
       colors: input.colors,
       homepage: input.homepage
@@ -125,6 +155,7 @@ export class PlatformSettingsService {
         metadata: {
           changedFields: [
             'logoAssetId',
+            'specialistPlaceholderAssetId',
             'heroImageAssetIds',
             'colors',
             'homepage'
@@ -132,10 +163,11 @@ export class PlatformSettingsService {
         }
       });
     }
-    const [heroImages, logoAvailable] = await Promise.all([
+    const [heroImages, logoAvailable, specialistPlaceholderAvailable] = await Promise.all([
       this.getAvailableHeroImages(settings),
-      this.isLogoAvailable(settings)
+      this.isLogoAvailable(settings),
+      this.isSpecialistPlaceholderAvailable(settings)
     ]);
-    return serialize(settings, heroImages, logoAvailable);
+    return serialize(settings, heroImages, logoAvailable, specialistPlaceholderAvailable);
   }
 }

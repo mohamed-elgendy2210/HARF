@@ -652,6 +652,22 @@ summary:focus-visible {
   margin-top: 20px;
 }
 
+.hero__actions .button--primary {
+  min-height: 52px;
+  padding-inline: 28px;
+  border: 0;
+  color: #fff;
+  background: linear-gradient(115deg, #147f74, var(--blue) 78%);
+  box-shadow: 0 12px 26px rgb(59 76 202 / 20%);
+  font-size: 15px;
+}
+
+.hero__actions .button--primary:hover {
+  background-position: right center;
+  box-shadow: 0 16px 32px rgb(59 76 202 / 28%);
+  transform: translateY(-3px) scale(1.01);
+}
+
 .section {
   padding-block: 64px;
 }
@@ -690,7 +706,17 @@ summary:focus-visible {
 }
 
 .trial-games-grid .game-card .button--primary {
-  border-color: var(--blue);
+  min-height: 46px;
+  border: 0;
+  color: #fff;
+  background: linear-gradient(115deg, #167f73, var(--blue) 78%);
+  box-shadow: 0 9px 20px rgb(59 76 202 / 16%);
+}
+
+.trial-games-grid .game-card .button--primary:hover {
+  background: linear-gradient(115deg, #126e65, var(--purple) 78%);
+  box-shadow: 0 13px 26px rgb(59 76 202 / 24%);
+  transform: translateY(-3px);
 }
 
 .trial-games-grid .game-card .button--primary:focus-visible {

@@ -11,6 +11,8 @@ import readingMascot from '../../../Branding/Character/reading.png';
 const GamesPage = lazy(() => import('./components/games/GamesPage.jsx'));
 const defaultPlatformSettings = {
   logoUrl: null,
+  specialistPlaceholderAssetId: null,
+  specialistPlaceholderUrl: null,
   colors: {
     primary: '#3B4CCA',
     teal: '#22C7A7',
@@ -140,7 +142,6 @@ function Header({ specialistPage = false, settings }) {
         <span />
       </button>
       <nav className="main-nav" id="primary-navigation" aria-label="التنقل الرئيسي">
-        <a href={homeAnchor('audiences')} onClick={() => setMenuOpen(false)}>منصة حرف لكم</a>
         <a href={homeAnchor('faq')} onClick={() => setMenuOpen(false)}>أسئلة شائعة</a>
         <a href={homeAnchor('plans')} onClick={() => setMenuOpen(false)}>الأسعار</a>
         <a href={homeAnchor('journey')} onClick={() => setMenuOpen(false)}>ولي الأمر</a>
@@ -218,7 +219,7 @@ function TrialGames() {
   );
 }
 
-function SpecialistsDirectory() {
+function SpecialistsDirectory({ specialistPlaceholderUrl = null }) {
   const [specialists, setSpecialists] = useState([]);
   const [loadingSpecialists, setLoadingSpecialists] = useState(true);
   const [error, setError] = useState('');
@@ -259,7 +260,7 @@ function SpecialistsDirectory() {
             aria-label="دليل الأخصائيين"
             tabIndex={specialists.length > 4 ? 0 : undefined}
           >
-            {specialists.map((specialist) => <SpecialistCard specialist={specialist} key={specialist.id} />)}
+            {specialists.map((specialist) => <SpecialistCard specialist={specialist} specialistPlaceholderUrl={specialistPlaceholderUrl} key={specialist.id} />)}
           </div>
           {specialists.length > 4 && (
             <div className="specialist-carousel-controls" aria-label="التنقل بين الأخصائيين">
@@ -320,7 +321,7 @@ function SpecialistsPage({ settings }) {
           )}
           {specialists.length > 0 && (
             <div className="specialist-grid specialist-grid--all">
-              {specialists.map((specialist) => <SpecialistCard specialist={specialist} key={specialist.id} />)}
+              {specialists.map((specialist) => <SpecialistCard specialist={specialist} specialistPlaceholderUrl={settings.specialistPlaceholderUrl} key={specialist.id} />)}
             </div>
           )}
         </section>
@@ -477,53 +478,6 @@ function Journey() {
   );
 }
 
-function Audiences() {
-  const audiences = [
-    {
-      icon: '✦',
-      tone: 'yellow',
-      title: 'للطفل',
-      description: 'تجارب قصيرة بالصور والصوت، تشجعه على المحاولة من دون ضغط.',
-      link: '/games/first-letter-trial?source=home',
-      action: 'ابدأ لعبة'
-    },
-    {
-      icon: '⌂',
-      tone: 'teal',
-      title: 'لولي الأمر',
-      description: 'ملفات أطفال، مسارات تعلم، تقارير واشتراكات في مكان واضح.',
-      link: '/dashboard',
-      action: 'افتح مساحتك'
-    },
-    {
-      icon: '✚',
-      tone: 'purple',
-      title: 'للأخصائي',
-      description: 'إدارة المواعيد والجلسات والتقارير ومتابعة تقدم الأطفال.',
-      link: '/specialist',
-      action: 'مساحة الأخصائي'
-    }
-  ];
-  return (
-    <section className="section section--white audience-section" id="audiences">
-      <SectionHeading
-        eyebrow="مساحات مصممة لك"
-        title="حرف لكل من يشارك رحلة الطفل"
-        description="واجهة واحدة، تجارب مناسبة، ومسارات واضحة لكل دور."
-      />
-      <div className="audience-grid">
-        {audiences.map((audience) => (
-          <article className={`audience-card audience-card--${audience.tone}`} key={audience.title}>
-            <span className="audience-card__icon" aria-hidden="true">{audience.icon}</span>
-            <h3>{audience.title}</h3>
-            <p>{audience.description}</p>
-            <a className="audience-card__link" href={audience.link}>{audience.action} ←</a>
-          </article>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 function Plans() {
   const [plan, setPlan] = useState(null);
@@ -756,11 +710,10 @@ export default function App() {
       <Header settings={platformSettings} />
       <main id="main">
         <Hero settings={platformSettings} />
-        <Audiences />
         <TrialGames />
         <Steps />
         <Skills />
-        <SpecialistsDirectory />
+        <SpecialistsDirectory specialistPlaceholderUrl={platformSettings.specialistPlaceholderUrl} />
         <Journey />
         <Plans />
         <Testimonials />

@@ -32,5 +32,17 @@ export function createPlatformRouter({ platformSettingsService }) {
       next(error);
     }
   });
+  router.get('/specialist-placeholder/:assetId', validate(assetIdSchema, 'params'), async (request, response, next) => {
+    try {
+      const image = await platformSettingsService.readSpecialistPlaceholder(request.params.assetId);
+      if (!image) {
+        response.status(404).json({ error: { code: 'SPECIALIST_PLACEHOLDER_NOT_FOUND', message: 'The specialist placeholder image is not available.' } });
+        return;
+      }
+      sendAsset(request, response, image);
+    } catch (error) {
+      next(error);
+    }
+  });
   return router;
 }

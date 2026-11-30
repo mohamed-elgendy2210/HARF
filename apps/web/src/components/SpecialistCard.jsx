@@ -1,20 +1,26 @@
 import { getApiUrl } from '../lib/api.js';
 import { displayNameOrFallback } from '../lib/displayName.js';
+import defaultSpecialistImage from '../../../../Branding/Character/have-Idea.png';
 
-export default function SpecialistCard({ specialist }) {
+export default function SpecialistCard({ specialist, specialistPlaceholderUrl = null }) {
   const displayName = displayNameOrFallback(specialist.displayName);
+  const portraitUrl = specialist.profilePhotoUrl
+    ? getApiUrl(specialist.profilePhotoUrl)
+    : specialistPlaceholderUrl
+      ? getApiUrl(specialistPlaceholderUrl)
+      : defaultSpecialistImage;
   return (
     <article className="specialist-card">
       <span className="specialist-card__portrait-wrap">
-        <span className="specialist-card__icon" aria-hidden="true">✦</span>
-        {specialist.profilePhotoUrl && (
-          <img
-            className="specialist-card__portrait specialist-card__portrait--landscape"
-            src={getApiUrl(specialist.profilePhotoUrl)}
-            alt={`الصورة الشخصية لـ${displayName}`}
-            onError={(event) => { event.currentTarget.hidden = true; }}
-          />
-        )}
+        <img
+          className="specialist-card__portrait specialist-card__portrait--landscape"
+          src={portraitUrl}
+          alt={specialist.profilePhotoUrl ? `الصورة الشخصية لـ${displayName}` : `صورة بديلة للأخصائي ${displayName}`}
+          onError={(event) => {
+            event.currentTarget.onerror = null;
+            event.currentTarget.src = defaultSpecialistImage;
+          }}
+        />
       </span>
       <h3>{displayName}</h3>
       <strong>{specialist.specialty}</strong>
