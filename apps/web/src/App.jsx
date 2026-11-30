@@ -4,6 +4,9 @@ import AuthPanel from './components/AuthPanel.jsx';
 import { apiRequest, getApiUrl } from './lib/api.js';
 import { usePolling } from './lib/usePolling.js';
 import SpecialistCard from './components/SpecialistCard.jsx';
+import happyMascot from '../../../Branding/Character/happy.png';
+import listeningMascot from '../../../Branding/Character/listening.png';
+import readingMascot from '../../../Branding/Character/reading.png';
 
 const GamesPage = lazy(() => import('./components/games/GamesPage.jsx'));
 const defaultPlatformSettings = {
@@ -18,9 +21,9 @@ const defaultPlatformSettings = {
     muted: '#7884B5'
   },
   homepage: {
-    eyebrow: 'منصة تفاعلية لتنمية مهارات التخاطب واللغة',
-    title: 'معًا .. ننطق\nالمستقبل',
-    description: 'ألعاب وقصص صغيرة تساعد طفلك على نطق الحروف والكلمات بثقة، خطوة بخطوة، في كل مرة بداية لقصة أجمل.',
+    eyebrow: 'منصة مصرية لتعلّم التخاطب واللغة',
+    title: 'كل كلمة صغيرة\nتبدأ بها قصة أكبر',
+    description: 'ألعاب تفاعلية، متابعة واضحة، ودعم مهني في مكان واحد—مصمم ليمنح الطفل تجربة ممتعة وولي الأمر راحة ووضوحًا.',
     primaryAction: 'جرّب اللعبة المجانية',
     secondaryAction: 'شوف الفكرة'
   },
@@ -137,6 +140,7 @@ function Header({ specialistPage = false, settings }) {
         <span />
       </button>
       <nav className="main-nav" id="primary-navigation" aria-label="التنقل الرئيسي">
+        <a href={homeAnchor('audiences')} onClick={() => setMenuOpen(false)}>منصة حرف لكم</a>
         <a href={homeAnchor('faq')} onClick={() => setMenuOpen(false)}>أسئلة شائعة</a>
         <a href={homeAnchor('plans')} onClick={() => setMenuOpen(false)}>الأسعار</a>
         <a href={homeAnchor('journey')} onClick={() => setMenuOpen(false)}>ولي الأمر</a>
@@ -385,11 +389,13 @@ function Hero({ settings }) {
             )}
           </>
         ) : (
-          <>
-            <BrandLogo compact logoUrl={settings.logoUrl} />
-            <span className="hero__spark hero__spark--one" aria-hidden="true">✦</span>
-            <span className="hero__spark hero__spark--two" aria-hidden="true">✦</span>
-          </>
+          <div className="hero-mascot-showcase" aria-label="تعلم مرح مع حرف">
+            <span className="hero-mascot-showcase__bubble hero-mascot-showcase__bubble--one" aria-hidden="true">ب</span>
+            <span className="hero-mascot-showcase__bubble hero-mascot-showcase__bubble--two" aria-hidden="true">★</span>
+            <img className="hero-mascot-showcase__main" src={happyMascot} alt="شخصية حرف السعيدة" />
+            <img className="hero-mascot-showcase__side hero-mascot-showcase__side--listening" src={listeningMascot} alt="" />
+            <img className="hero-mascot-showcase__side hero-mascot-showcase__side--reading" src={readingMascot} alt="" />
+          </div>
         )}
       </div>
       <div className="hero__content">
@@ -466,6 +472,54 @@ function Journey() {
           <span>☆</span><span>☆</span><span>★</span><span>★</span><span>★</span>
         </div>
         <p>٢ من ٣ خطوات — مثال توضيحي</p>
+      </div>
+    </section>
+  );
+}
+
+function Audiences() {
+  const audiences = [
+    {
+      icon: '✦',
+      tone: 'yellow',
+      title: 'للطفل',
+      description: 'تجارب قصيرة بالصور والصوت، تشجعه على المحاولة من دون ضغط.',
+      link: '/games/first-letter-trial?source=home',
+      action: 'ابدأ لعبة'
+    },
+    {
+      icon: '⌂',
+      tone: 'teal',
+      title: 'لولي الأمر',
+      description: 'ملفات أطفال، مسارات تعلم، تقارير واشتراكات في مكان واضح.',
+      link: '/dashboard',
+      action: 'افتح مساحتك'
+    },
+    {
+      icon: '✚',
+      tone: 'purple',
+      title: 'للأخصائي',
+      description: 'إدارة المواعيد والجلسات والتقارير ومتابعة تقدم الأطفال.',
+      link: '/specialist',
+      action: 'مساحة الأخصائي'
+    }
+  ];
+  return (
+    <section className="section section--white audience-section" id="audiences">
+      <SectionHeading
+        eyebrow="مساحات مصممة لك"
+        title="حرف لكل من يشارك رحلة الطفل"
+        description="واجهة واحدة، تجارب مناسبة، ومسارات واضحة لكل دور."
+      />
+      <div className="audience-grid">
+        {audiences.map((audience) => (
+          <article className={`audience-card audience-card--${audience.tone}`} key={audience.title}>
+            <span className="audience-card__icon" aria-hidden="true">{audience.icon}</span>
+            <h3>{audience.title}</h3>
+            <p>{audience.description}</p>
+            <a className="audience-card__link" href={audience.link}>{audience.action} ←</a>
+          </article>
+        ))}
       </div>
     </section>
   );
@@ -702,6 +756,7 @@ export default function App() {
       <Header settings={platformSettings} />
       <main id="main">
         <Hero settings={platformSettings} />
+        <Audiences />
         <TrialGames />
         <Steps />
         <Skills />
