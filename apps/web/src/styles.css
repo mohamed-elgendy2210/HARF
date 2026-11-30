@@ -297,6 +297,7 @@ summary:focus-visible {
   border-radius: 999px;
   font-size: 13px;
   font-weight: var(--font-weight-medium);
+  white-space: nowrap;
   transition: color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
@@ -367,7 +368,10 @@ summary:focus-visible {
   align-items: center;
   gap: 9%;
   padding-block: 45px;
-  background: var(--beige);
+  background:
+    radial-gradient(circle at 92% 12%, rgb(255 200 87 / 22%) 0 5px, transparent 6px),
+    radial-gradient(circle at 82% 72%, rgb(139 108 246 / 10%) 0 44px, transparent 45px),
+    linear-gradient(135deg, #fbfcff 0%, var(--beige) 58%, #f3fbfa 100%);
 }
 
 .hero__art {
@@ -652,6 +656,17 @@ summary:focus-visible {
   padding-block: 64px;
 }
 
+.section:not(.trial-games-section) {
+  position: relative;
+}
+
+.section-heading {
+  position: relative;
+  max-width: 700px;
+  margin-inline: auto;
+  margin-bottom: 34px;
+}
+
 .section--white {
   background: #fff;
 }
@@ -723,8 +738,20 @@ summary:focus-visible {
 }
 
 .section-heading {
+  max-width: 720px;
+  margin-inline: auto;
   margin-bottom: 30px;
   text-align: center;
+}
+
+.section-heading h2::after {
+  display: block;
+  width: 52px;
+  height: 5px;
+  margin: 7px auto 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--yellow), var(--teal), var(--purple));
+  content: '';
 }
 
 .section-heading__eyebrow {
@@ -850,6 +877,14 @@ summary:focus-visible {
   padding: 22px 24px;
   border-radius: 22px;
   background: var(--beige);
+  border: 1px solid transparent;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.step-card:hover {
+  transform: translateY(-4px);
+  border-color: rgb(59 76 202 / 10%);
+  box-shadow: 0 14px 30px rgb(59 76 202 / 8%);
 }
 
 .number-badge,
@@ -904,6 +939,14 @@ summary:focus-visible {
   padding: 18px;
   border-radius: 20px;
   background: #fff;
+  border: 1px solid #edf0fa;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.skill-card:hover {
+  transform: translateY(-4px);
+  border-color: rgb(34 199 167 / 28%);
+  box-shadow: 0 14px 30px rgb(39 61 168 / 7%);
 }
 
 .skill-card__icon--1 {
@@ -5605,6 +5648,14 @@ summary:focus-visible {
   padding: 22px;
   border-radius: 19px;
   background: var(--beige);
+  border: 1px solid transparent;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.testimonial-card:hover {
+  transform: translateY(-4px);
+  border-color: rgb(139 108 246 / 18%);
+  box-shadow: 0 14px 30px rgb(59 76 202 / 7%);
 }
 
 .testimonial-card > span {
@@ -6209,7 +6260,7 @@ summary:focus-visible {
     font-weight: 700;
   }
 
-  @media (max-width: 960px) {
+  @media (max-width: 1120px) {
     .site-header {
       display: grid;
       grid-template-columns: minmax(0, 1fr) auto auto;
@@ -6328,13 +6379,13 @@ summary:focus-visible {
     .site-header .main-nav a {
       min-width: 0;
       min-height: 42px;
-      justify-content: flex-start;
+      justify-content: center;
       padding: 8px 13px;
       border: 1px solid rgb(59 76 202 / 7%);
       border-radius: 12px;
       background: rgb(255 255 255 / 84%);
       font-size: 13px;
-      white-space: normal;
+      white-space: nowrap;
     }
 
     .site-header .main-nav a:hover {
@@ -8253,6 +8304,13 @@ summary:focus-visible {
   border-radius: 21px;
   background: #fff;
   box-shadow: 0 12px 30px rgb(39 61 168 / 5%);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.game-card:hover {
+  transform: translateY(-5px);
+  border-color: rgb(34 199 167 / 42%);
+  box-shadow: 0 18px 38px rgb(39 61 168 / 10%);
 }
 
 .game-card--trial {
