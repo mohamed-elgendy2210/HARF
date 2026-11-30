@@ -102,6 +102,7 @@ export function createAuthRouter({ authService, config, authenticationMiddleware
   const loginLimiter = makeRateLimiter({ limit: 8, windowMs: 15 * 60 * 1000 });
   const emailLimiter = makeRateLimiter({ limit: 5, windowMs: 15 * 60 * 1000 });
   const resetLimiter = makeRateLimiter({ limit: 5, windowMs: 15 * 60 * 1000 });
+  const accountDeletionLimiter = makeRateLimiter({ limit: 3, windowMs: 15 * 60 * 1000 });
   const specialistDocumentLimiter = makeRateLimiter({ limit: 5, windowMs: 15 * 60 * 1000 });
   const sessionName = getSessionCookieName(config.isProduction);
 
@@ -183,6 +184,17 @@ export function createAuthRouter({ authService, config, authenticationMiddleware
   router.post('/password/reset', resetLimiter, validate(passwordResetSchema), async (request, response) => {
     await authService.resetPassword(request.body);
     response.json({ message: 'Password updated. Sign in with your new password.' });
+  });
+
+  router.post('/account/deletion/request', accountDeletionLimiter, authenticationMiddleware,
+    requireAuthentication, requireApprovedAccount, requireRole('parent'), requireCsrf, async (request, response) => {
+      response.status(202).json(await authService.requestOwnAccountDeletion(request.authenticated.user));
+    });
+
+  router.post('/account/deletion/confirm', accountDeletionLimiter, validate(tokenSchema), async (request, response) => {
+    const result = await authService.confirmAccountDeletion(request.body.token);
+    if (result.kind === 'parent') clearSessionCookie(response, config);
+    response.json(result);
   });
 
   router.patch('/specialist/profile', authenticationMiddleware, requireAuthentication, requireCsrf, validate(specialistProfileSchema), async (request, response) => {

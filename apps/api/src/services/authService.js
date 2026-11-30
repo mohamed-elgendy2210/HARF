@@ -9,8 +9,10 @@ import { NOTIFICATION_TYPES } from './notificationTypes.js';
 const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 const VERIFICATION_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const RESET_LIFETIME_MS = 30 * 60 * 1000;
+const ACCOUNT_DELETION_LIFETIME_MS = 30 * 60 * 1000;
 const PENDING_APPROVAL = 'pending';
 const VALID_APPROVAL_STATUS = new Set(['approved', 'rejected']);
+const ACCOUNT_DELETION_PURPOSES = ['parent_account_deletion', 'admin_account_deletion'];
 
 export function normalizeEmail(email) {
   return email.trim().toLowerCase();
@@ -104,6 +106,7 @@ export class AuthService {
     googleClientId = '',
     googleTokenVerifier = verifyGoogleIdToken,
     specialistDocumentService,
+    accountDeletionService,
     now = () => new Date()
   }) {
     this.repository = repository;
@@ -114,6 +117,7 @@ export class AuthService {
     this.googleClientId = googleClientId;
     this.googleTokenVerifier = googleTokenVerifier;
     this.specialistDocumentService = specialistDocumentService;
+    this.accountDeletionService = accountDeletionService;
     this.now = now;
   }
 
@@ -137,13 +141,14 @@ export class AuthService {
     });
   }
 
-  async issueAuthToken(user, purpose, lifetimeMs) {
+  async issueAuthToken(user, purpose, lifetimeMs, extra = {}) {
     const token = createOpaqueToken();
     await this.repository.deleteAuthTokens(user._id ?? user.id, purpose);
     await this.repository.createAuthToken({
       tokenHash: hashOpaqueToken(token),
       userId: user._id ?? user.id,
       purpose,
+      ...extra,
       expiresAt: new Date(this.now().getTime() + lifetimeMs)
     });
     return token;
@@ -441,15 +446,20 @@ export class AuthService {
   async requestPasswordReset(email) {
     const normalizedEmail = normalizeEmail(email);
     const user = await this.repository.findUserByEmail(normalizedEmail);
-    if (!user || user.accountStatus !== 'active' || !this.emailService?.isConfigured()) {
+    if (!this.emailService?.isConfigured()) {
       await this.recordAudit('account.password_reset_requested', {
         targetUserId: user?._id ?? null,
-        success: Boolean(this.emailService?.isConfigured()),
+        success: false,
         metadata: { emailHash: hashOpaqueToken(normalizedEmail).slice(0, 16) }
       });
-      if (user && !this.emailService?.isConfigured()) {
-        this.logger.error({ code: 'EMAIL_UNAVAILABLE' }, 'Password recovery email could not be sent because SMTP is not configured.');
-      }
+      this.logger.error({ code: 'EMAIL_UNAVAILABLE' }, 'Password recovery email could not be sent because SMTP is not configured.');
+      throw new AppError(503, 'EMAIL_UNAVAILABLE', 'خدمة البريد الإلكتروني غير متاحة حاليًا. حاول مرة أخرى لاحقًا.');
+    }
+    if (!user || user.accountStatus !== 'active') {
+      await this.recordAudit('account.password_reset_requested', {
+        targetUserId: user?._id ?? null,
+        metadata: { emailHash: hashOpaqueToken(normalizedEmail).slice(0, 16) }
+      });
       return;
     }
 
@@ -474,6 +484,132 @@ export class AuthService {
     await this.recordAudit('account.password_reset_requested', {
       targetUserId: user._id ?? user.id
     });
+  }
+
+  async requestOwnAccountDeletion(actor) {
+    if (actor.role !== 'parent'
+      || actor.accountStatus !== 'active'
+      || !actor.emailVerifiedAt) {
+      throw new AppError(403, 'ACCOUNT_DELETION_NOT_ALLOWED', 'يلزم حساب ولي أمر نشط وبريد مؤكد لطلب حذف الحساب.');
+    }
+    this.assertEmailDeliveryConfigured();
+    const token = await this.issueAuthToken(
+      actor,
+      'parent_account_deletion',
+      ACCOUNT_DELETION_LIFETIME_MS
+    );
+    const confirmationUrl = new URL('/', this.appOrigin);
+    confirmationUrl.searchParams.set('confirm-account-deletion', token);
+    try {
+      await this.emailService.sendAccountDeletionConfirmation({
+        email: actor.email,
+        confirmationUrl: confirmationUrl.toString(),
+        targetEmail: actor.email
+      });
+    } catch (error) {
+      await this.repository.deleteAuthTokens(actor._id ?? actor.id, 'parent_account_deletion');
+      await this.recordAudit('account.deletion_requested', {
+        actorUserId: actor._id ?? actor.id,
+        targetUserId: actor._id ?? actor.id,
+        success: false
+      });
+      this.logger.error({ error: safeError(error) }, 'Account deletion confirmation email delivery failed.');
+      throw new AppError(503, 'EMAIL_UNAVAILABLE', 'تعذر إرسال رسالة تأكيد الحذف. تحقق من البريد وحاول مرة أخرى.');
+    }
+    await this.recordAudit('account.deletion_requested', {
+      actorUserId: actor._id ?? actor.id,
+      targetUserId: actor._id ?? actor.id
+    });
+    return { message: 'أرسلنا رابط تأكيد الحذف إلى بريد حسابك. لن يُحذف الحساب قبل فتح الرابط.' };
+  }
+
+  async requestAdminAccountDeletion(actor, targetUserId) {
+    const permissions = actor.adminRoleId?.permissions ?? [];
+    if (actor.role !== 'admin'
+      || actor.accountStatus !== 'active'
+      || actor.approvalStatus !== 'approved'
+      || !actor.emailVerifiedAt
+      || !permissions.includes('users.delete')) {
+      throw new AppError(403, 'FORBIDDEN', 'لا تملك صلاحية حذف الحسابات.');
+    }
+    const actorId = actor._id ?? actor.id;
+    if (String(actorId) === String(targetUserId)) {
+      throw new AppError(400, 'SELF_DELETION_NOT_ALLOWED', 'لا يمكن للمسؤول حذف الحساب الذي يستخدمه.');
+    }
+    const target = await this.repository.findUserById(targetUserId);
+    if (!target || !['parent', 'specialist'].includes(target.role)) {
+      throw new AppError(404, 'ACCOUNT_NOT_FOUND', 'الحساب المطلوب حذفه غير موجود.');
+    }
+    this.assertEmailDeliveryConfigured();
+    const token = await this.issueAuthToken(
+      actor,
+      'admin_account_deletion',
+      ACCOUNT_DELETION_LIFETIME_MS,
+      { subjectUserId: target._id ?? target.id }
+    );
+    const confirmationUrl = new URL('/', this.appOrigin);
+    confirmationUrl.searchParams.set('confirm-account-deletion', token);
+    try {
+      await this.emailService.sendAccountDeletionConfirmation({
+        email: actor.email,
+        confirmationUrl: confirmationUrl.toString(),
+        targetEmail: target.email
+      });
+    } catch (error) {
+      await this.repository.deleteAuthTokens(actorId, 'admin_account_deletion');
+      await this.recordAudit('admin.account_deletion_requested', {
+        actorUserId: actorId,
+        targetUserId: target._id ?? target.id,
+        success: false
+      });
+      this.logger.error({ error: safeError(error) }, 'Admin account deletion confirmation email delivery failed.');
+      throw new AppError(503, 'EMAIL_UNAVAILABLE', 'تعذر إرسال رسالة تأكيد الحذف إلى بريد المسؤول.');
+    }
+    await this.recordAudit('admin.account_deletion_requested', {
+      actorUserId: actorId,
+      targetUserId: target._id ?? target.id
+    });
+    return { message: `أرسلنا رابط تأكيد حذف ${target.email} إلى بريد المسؤول المسجل.` };
+  }
+
+  async confirmAccountDeletion(token) {
+    const tokenRecord = await this.repository.findAuthTokenByHash(
+      hashOpaqueToken(token),
+      ACCOUNT_DELETION_PURPOSES,
+      this.now()
+    );
+    if (!tokenRecord) {
+      throw new AppError(400, 'INVALID_OR_EXPIRED_TOKEN', 'رابط تأكيد الحذف غير صالح أو انتهت صلاحيته.');
+    }
+    if (!this.accountDeletionService) {
+      throw new AppError(503, 'ACCOUNT_DELETION_UNAVAILABLE', 'خدمة حذف الحسابات غير متاحة حاليًا.');
+    }
+
+    const actorId = tokenRecord.userId;
+    const targetId = tokenRecord.purpose === 'parent_account_deletion'
+      ? actorId
+      : tokenRecord.subjectUserId;
+    if (!targetId) {
+      throw new AppError(400, 'INVALID_DELETION_TOKEN', 'بيانات رابط تأكيد الحذف غير مكتملة.');
+    }
+    const { role } = await this.accountDeletionService.deleteAccountWithToken({
+      actorId,
+      targetId,
+      tokenHash: tokenRecord.tokenHash,
+      purpose: tokenRecord.purpose,
+      now: this.now()
+    });
+    await this.recordAudit('account.deleted', {
+      actorUserId: actorId,
+      targetUserId: targetId,
+      metadata: { role, deletionMethod: tokenRecord.purpose }
+    });
+    return {
+      kind: tokenRecord.purpose === 'parent_account_deletion' ? 'parent' : 'admin',
+      message: tokenRecord.purpose === 'parent_account_deletion'
+        ? 'تم حذف حسابك وبيانات الأطفال وتسجيلات الدخول المرتبطة به.'
+        : 'تم حذف الحساب المطلوب. احتفظنا بالسجلات المالية اللازمة بعد إزالة بيانات التعريف.'
+    };
   }
 
   async resetPassword({ token, password }) {

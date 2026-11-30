@@ -73,6 +73,7 @@ export function permissionForAdminRequest(method, requestPath) {
 
   if (requestPath === '/accounts') return 'users.view';
   if (/^\/accounts\/[^/]+\/verification\/[^/]+$/.test(requestPath)) return 'therapists.approve';
+  if (/^\/accounts\/[^/]+\/deletion\/request$/.test(requestPath)) return 'users.delete';
   if (/^\/accounts\/[^/]+\/approval$/.test(requestPath)) return 'users.approve';
   if (/^\/accounts\/[^/]+\/status$/.test(requestPath)) return 'users.disable';
   if (/^\/accounts\/[^/]+$/.test(requestPath)) return 'users.delete';

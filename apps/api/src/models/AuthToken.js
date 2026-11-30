@@ -3,7 +3,12 @@ import mongoose from 'mongoose';
 const authTokenSchema = new mongoose.Schema({
   tokenHash: { type: String, required: true, unique: true },
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-  purpose: { type: String, enum: ['email_verification', 'password_reset'], required: true },
+  subjectUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  purpose: {
+    type: String,
+    enum: ['email_verification', 'password_reset', 'parent_account_deletion', 'admin_account_deletion'],
+    required: true
+  },
   expiresAt: { type: Date, required: true }
 }, { timestamps: true, versionKey: false });
 

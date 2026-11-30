@@ -179,12 +179,12 @@ export default function ParentDashboard({
   user,
   onBack,
   backLabel = 'العودة للحساب',
-  onPasswordRecovery,
   onSignOut,
   onReauthenticate,
   onProfileUpdated
 }) {
   const [children, setChildren] = useState([]);
+  const [publishedGames, setPublishedGames] = useState([]);
   const [pendingRegistrations, setPendingRegistrations] = useState([]);
   const [childAllowance, setChildAllowance] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -257,6 +257,18 @@ export default function ParentDashboard({
   const [profileName, setProfileName] = useState(user.parentProfile?.displayName ?? '');
 
   useEffect(() => {
+    let active = true;
+    apiRequest('/api/v1/games')
+      .then(({ games: catalog }) => {
+        if (active) setPublishedGames(catalog);
+      })
+      .catch((requestError) => {
+        if (active) reportError(requestError);
+      });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     if (section !== 'appointments') return undefined;
     const timer = window.setInterval(() => setAppointmentClock(Date.now()), 30_000);
     return () => window.clearInterval(timer);
@@ -278,10 +290,53 @@ export default function ParentDashboard({
       : requestError.message);
   };
 
+  const requestPasswordRecovery = async () => {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest('/api/v1/auth/password/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: user.email })
+      });
+      setNotice(`إذا كان البريد ${user.email} مؤهلًا للاستعادة، فستصلك تعليمات تغيير كلمة المرور.`);
+    } catch (requestError) {
+      reportError(requestError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const requestAccountDeletion = async () => {
+    if (!window.confirm(
+      'سيؤدي حذف الحساب إلى حذف ملفات الأطفال وبيانات التعلّم وتسجيلات الدخول. ستُحفظ السجلات المالية بعد إزالة بيانات التعريف، ولا يمكن التراجع عن الحذف. سنرسل رابط التأكيد إلى بريدك، ولن يُحذف الحساب قبل فتحه. هل تريد المتابعة؟'
+    )) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const result = await apiRequest('/api/v1/auth/account/deletion/request', { method: 'POST' });
+      setNotice(result.message);
+    } catch (requestError) {
+      reportError(requestError);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const selectedChild = useMemo(
     () => children.find((child) => child.id === selectedChildId) ?? null,
     [children, selectedChildId]
   );
+  const gameTitles = useMemo(() => ({
+    ...gameNames,
+    ...Object.fromEntries(publishedGames.map(({ id, title }) => [id, title]))
+  }), [publishedGames]);
+  const gameFilterOptions = useMemo(() => [...new Set([
+    ...Object.keys(gameNames),
+    ...publishedGames.map(({ id }) => id)
+  ])], [publishedGames]);
 
   const loadChildren = async () => {
     setLoadingChildren(true);
@@ -1446,7 +1501,7 @@ export default function ParentDashboard({
           {attempts.map((attempt) => (
             <article className="dashboard-attempt" key={attempt.id}>
               <div>
-                <h4>{gameNames[attempt.gameId] ?? 'نشاط تعليمي'}</h4>
+                <h4>{gameTitles[attempt.gameId] ?? 'نشاط تعليمي'}</h4>
                 <time dateTime={attempt.completedAt}>{formatDate(attempt.completedAt)}</time>
               </div>
               <p>
@@ -2412,7 +2467,7 @@ export default function ParentDashboard({
                             {!performanceGameId && <option value="">اختر لعبة</option>}
                             {(progressAnalytics?.games ?? []).map(({ gameId }) => (
                               <option value={gameId} key={gameId}>
-                                {activitiesById.get(gameId)?.title ?? gameNames[gameId] ?? gameId}
+                                {activitiesById.get(gameId)?.title ?? gameTitles[gameId] ?? 'نشاط تعليمي'}
                               </option>
                             ))}
                           </select>
@@ -2630,10 +2685,9 @@ export default function ParentDashboard({
                 }}
               >
                 <option value="">كل الألعاب</option>
-                <option value="word-sounds">فقاعات الأصوات</option>
-                <option value="word-match">صندوق الكلمات</option>
-                <option value="matching-pairs">لعبة توصيل الصور</option>
-                <option value="animal-sounds">اسمع صوت الحيوان</option>
+                {gameFilterOptions.map((gameId) => (
+                  <option value={gameId} key={gameId}>{gameTitles[gameId] ?? 'نشاط تعليمي'}</option>
+                ))}
               </select>
             </label>
           </div>
@@ -2965,7 +3019,14 @@ export default function ParentDashboard({
         </div>
         <p className="dashboard-privacy-note">إدارة كلمة المرور وتسجيل الخروج تتم عبر إعدادات الحساب الآمنة.</p>
         <div className="dashboard-profile-actions">
-          <button type="button" className="button button--outline" onClick={onPasswordRecovery}>استعادة كلمة المرور</button>
+          <button type="button" className="button button--outline" disabled={busy}
+            onClick={() => void requestPasswordRecovery()}>
+            {busy ? 'جارٍ إرسال التعليمات…' : 'استعادة كلمة المرور'}
+          </button>
+          <button type="button" className="button button--account-delete" disabled={busy}
+            onClick={() => void requestAccountDeletion()}>
+            طلب حذف الحساب
+          </button>
           <button type="button" className="button button--outline" onClick={onBack}>العودة إلى الحساب</button>
           <button type="button" className="button button--outline" disabled={busy} onClick={onSignOut}>تسجيل الخروج</button>
         </div>

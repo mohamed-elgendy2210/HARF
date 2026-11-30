@@ -70,7 +70,8 @@ const validGoogleCredential = 'v'.repeat(100);
 const emailService = {
   isConfigured: () => true,
   async sendVerification(message) { verificationEmails.push(message); },
-  async sendPasswordReset(message) { resetEmails.push(message); }
+  async sendPasswordReset(message) { resetEmails.push(message); },
+  async sendAccountDeletionConfirmation() {}
 };
 
 function createMemoryRepository() {
@@ -815,6 +816,11 @@ function createMemoryRepository() {
       const token = tokens.get(tokenHash);
       if (!token || token.purpose !== purpose || token.expiresAt <= now) return null;
       tokens.delete(tokenHash);
+      return token;
+    },
+    async findAuthTokenByHash(tokenHash, purposes, now) {
+      const token = tokens.get(tokenHash);
+      if (!token || !purposes.includes(token.purpose) || token.expiresAt <= now) return null;
       return token;
     },
     async deleteAuthTokens(userId, purpose) {

@@ -22,6 +22,9 @@ export function createEmailService(smtp) {
       },
       async sendPasswordReset() {
         throw new Error('SMTP is not configured.');
+      },
+      async sendAccountDeletionConfirmation() {
+        throw new Error('SMTP is not configured.');
       }
     };
   }
@@ -64,6 +67,17 @@ export function createEmailService(smtp) {
         subject: 'Reset your Harf password',
         text: `Reset your password by opening: ${resetUrl}`,
         html: `<p>We received a request to reset your Harf password.</p><p><a href="${safeUrl}">Reset password</a></p><p>If you did not request this, ignore this message.</p>`
+      });
+    },
+    sendAccountDeletionConfirmation({ email, confirmationUrl, targetEmail }) {
+      const safeUrl = escapeHtml(confirmationUrl);
+      const safeTargetEmail = escapeHtml(targetEmail);
+      return transporter.sendMail({
+        from: smtp.from,
+        to: email,
+        subject: 'Confirm Harf account deletion',
+        text: `Confirm deletion of the Harf account ${targetEmail} by opening: ${confirmationUrl}\n\nIf you did not request this, ignore this message.`,
+        html: `<p>تأكيد طلب حذف حساب حرف:</p><p><bdi dir="ltr">${safeTargetEmail}</bdi></p><p><a href="${safeUrl}">تأكيد حذف الحساب نهائيًا</a></p><p>إذا لم تطلب هذا الإجراء، فتجاهل الرسالة. لن يتغير الحساب ما لم يُفتح الرابط.</p>`
       });
     }
   };

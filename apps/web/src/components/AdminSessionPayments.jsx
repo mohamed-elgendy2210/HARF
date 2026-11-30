@@ -308,49 +308,52 @@ export default function AdminSessionPayments({ onOpenNotifications }) {
                   </div>
                   <strong className="admin-session-payment-card__amount">{formatAmount(payment.amountMinor, payment.currency)}</strong>
                 </header>
-                <dl>
-                  <div><dt>ولي الأمر</dt><dd>{payment.parentName || payment.parentEmail || 'غير متاح'}</dd></div>
-                  <div><dt>الطفل</dt><dd>{payment.childName || 'غير متاح'}</dd></div>
-                  <div><dt>الأخصائي</dt><dd>{payment.specialistName || 'غير متاح'}</dd></div>
-                  <div><dt>الجلسة</dt><dd>{formatDate(payment.startsAt, payment.timeZone)} - {formatDate(payment.endsAt, payment.timeZone)}</dd></div>
-                  <div><dt>طريقة الدفع</dt><dd>{methodLabels[payment.method] || 'لم تُرسل بعد'}</dd></div>
-                  <div><dt>تاريخ إرسال الإيصال</dt><dd>{formatDate(payment.submittedAt)}</dd></div>
-                  <div><dt>مهلة الدفع</dt><dd>{formatDate(payment.deadline, payment.timeZone)}</dd></div>
-                </dl>
-                {payment.receiptAvailable && (
-                  <a className="admin-session-payment-card__receipt" href={getApiUrl(payment.receiptUrl)} target="_blank" rel="noreferrer">
-                    <img src={getApiUrl(payment.receiptUrl)} alt={`إيصال الدفع للجلسة ${payment.paymentReference}`} loading="lazy" />
-                    عرض صورة إيصال الدفع
-                  </a>
-                )}
-                {payment.history?.map((decision, index) => (
-                  <p className="dashboard-privacy-note" key={`${decision.reviewedAt}-${index}`}>
-                    مراجعة سابقة: {statusLabels[decision.status]} · {formatDate(decision.reviewedAt)}
-                    {decision.decisionNote ? ` · ${decision.decisionNote}` : ''}
-                  </p>
-                ))}
-                {payment.status === 'pending_verification' && (
-                  <>
-                    <p className="admin-session-payment-card__review-hint">تحقق من الإيصال ومطابقة المبلغ قبل اعتماد الدفع.</p>
-                  <div className="admin-session-payment-card__actions">
-                    <label>سبب الرفض (مطلوب عند الرفض)
-                      <input maxLength="300" value={rejectionReasons[payment.id] ?? ''}
-                        onChange={(event) => setRejectionReasons((current) => ({
-                          ...current,
-                          [payment.id]: event.target.value
-                        }))} />
-                    </label>
-                    <button type="button" className="button button--primary" disabled={Boolean(busyPaymentId)}
-                      onClick={() => void reviewPayment(payment, 'approved')}>
-                      {busyPaymentId === payment.id ? 'جارٍ الحفظ…' : 'اعتماد الدفع'}
-                    </button>
-                    <button type="button" className="button button--outline" disabled={Boolean(busyPaymentId)}
-                      onClick={() => void reviewPayment(payment, 'rejected')}>
-                      رفض الإيصال
-                    </button>
-                  </div>
-                  </>
-                )}
+                <details className="admin-session-payment-card__details">
+                  <summary>تفاصيل الجلسة والإيصال والمراجعة</summary>
+                  <dl>
+                    <div><dt>ولي الأمر</dt><dd>{payment.parentName || payment.parentEmail || 'غير متاح'}</dd></div>
+                    <div><dt>الطفل</dt><dd>{payment.childName || 'غير متاح'}</dd></div>
+                    <div><dt>الأخصائي</dt><dd>{payment.specialistName || 'غير متاح'}</dd></div>
+                    <div><dt>الجلسة</dt><dd>{formatDate(payment.startsAt, payment.timeZone)} - {formatDate(payment.endsAt, payment.timeZone)}</dd></div>
+                    <div><dt>طريقة الدفع</dt><dd>{methodLabels[payment.method] || 'لم تُرسل بعد'}</dd></div>
+                    <div><dt>تاريخ إرسال الإيصال</dt><dd>{formatDate(payment.submittedAt)}</dd></div>
+                    <div><dt>مهلة الدفع</dt><dd>{formatDate(payment.deadline, payment.timeZone)}</dd></div>
+                  </dl>
+                  {payment.receiptAvailable && (
+                    <a className="admin-session-payment-card__receipt" href={getApiUrl(payment.receiptUrl)} target="_blank" rel="noreferrer">
+                      <img src={getApiUrl(payment.receiptUrl)} alt={`إيصال الدفع للجلسة ${payment.paymentReference}`} loading="lazy" />
+                      عرض صورة إيصال الدفع
+                    </a>
+                  )}
+                  {payment.history?.map((decision, index) => (
+                    <p className="dashboard-privacy-note" key={`${decision.reviewedAt}-${index}`}>
+                      مراجعة سابقة: {statusLabels[decision.status]} · {formatDate(decision.reviewedAt)}
+                      {decision.decisionNote ? ` · ${decision.decisionNote}` : ''}
+                    </p>
+                  ))}
+                  {payment.status === 'pending_verification' && (
+                    <>
+                      <p className="admin-session-payment-card__review-hint">تحقق من الإيصال ومطابقة المبلغ قبل اعتماد الدفع.</p>
+                      <div className="admin-session-payment-card__actions">
+                        <label>سبب الرفض (مطلوب عند الرفض)
+                          <input maxLength="300" value={rejectionReasons[payment.id] ?? ''}
+                            onChange={(event) => setRejectionReasons((current) => ({
+                              ...current,
+                              [payment.id]: event.target.value
+                            }))} />
+                        </label>
+                        <button type="button" className="button button--primary" disabled={Boolean(busyPaymentId)}
+                          onClick={() => void reviewPayment(payment, 'approved')}>
+                          {busyPaymentId === payment.id ? 'جارٍ الحفظ…' : 'اعتماد الدفع'}
+                        </button>
+                        <button type="button" className="button button--outline" disabled={Boolean(busyPaymentId)}
+                          onClick={() => void reviewPayment(payment, 'rejected')}>
+                          رفض الإيصال
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </details>
               </article>
             ))}
             </div>

@@ -390,16 +390,17 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
     }
   };
 
-  const removePendingAccount = async (account) => {
-    if (!window.confirm(`إزالة طلب تسجيل ${accountDisplayName(account) || account.email} نهائيًا؟ لا يمكن التراجع عن هذا الإجراء.`)) return;
+  const requestAccountDeletion = async (account) => {
+    if (!window.confirm(
+      `سيتم إرسال رابط تأكيد حذف حساب ${accountDisplayName(account) || account.email} إلى بريد المسؤول المسجل. بعد فتح الرابط ستُحذف بيانات الحساب والأطفال، مع الاحتفاظ بالسجلات المالية بعد إزالة بيانات التعريف. لا يمكن التراجع عن الحذف. هل تريد المتابعة؟`
+    )) return;
 
     setBusyAccountId(account.id);
     setError('');
     setNotice('');
     try {
-      await apiRequest(`/api/v1/admin/accounts/${account.id}`, { method: 'DELETE' });
-      setAccounts((current) => current.filter((item) => item.id !== account.id));
-      setNotice('تمت إزالة طلب التسجيل.');
+      const result = await apiRequest(`/api/v1/admin/accounts/${account.id}/deletion/request`, { method: 'POST' });
+      setNotice(result.message);
     } catch (requestError) {
       reportError(requestError);
     } finally {
@@ -677,14 +678,14 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
               رفض
             </button>
           )}
-          {account.role === 'specialist' && hasPermission('users.delete') && account.approvalStatus === 'pending' && (
+          {hasPermission('users.delete') && String(account.id) !== String(user.id) && (
             <button
               type="button"
-              className="button button--small button--outline"
+              className="button button--small button--account-delete"
               disabled={Boolean(busyAccountId)}
-              onClick={() => removePendingAccount(account)}
+              onClick={() => void requestAccountDeletion(account)}
             >
-              إزالة الطلب
+              حذف الحساب نهائيًا
             </button>
           )}
           {hasPermission('users.disable') && String(account.id) !== String(user.id) && account.accountStatus !== 'suspended' && (

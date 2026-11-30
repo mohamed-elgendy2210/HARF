@@ -124,6 +124,13 @@ export function createAuthRepository() {
     consumeAuthToken(tokenHash, purpose, now) {
       return AuthToken.findOneAndDelete({ tokenHash, purpose, expiresAt: { $gt: now } });
     },
+    findAuthTokenByHash(tokenHash, purposes, now) {
+      return AuthToken.findOne({
+        tokenHash,
+        purpose: { $in: purposes },
+        expiresAt: { $gt: now }
+      });
+    },
     deleteAuthTokens(userId, purpose) {
       return AuthToken.deleteMany({ userId, ...(purpose ? { purpose } : {}) });
     },

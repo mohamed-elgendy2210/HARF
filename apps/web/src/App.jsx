@@ -121,7 +121,7 @@ function Header({ specialistPage = false, settings }) {
         <a className="button button--small button--primary header-cta" href={homeAnchor('plans')}>
           ابدأ دلوقتي
         </a>
-        <AuthPanel />
+        <AuthPanel logoUrl={settings.logoUrl} />
       </div>
       <button
         ref={menuToggleRef}

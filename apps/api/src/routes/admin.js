@@ -97,6 +97,15 @@ const mediaDirectUploadLimiter = rateLimit({
     next(new AppError(429, 'MEDIA_UPLOAD_RATE_LIMITED', 'Too many media uploads. Please wait before trying again.'));
   }
 });
+const accountDeletionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 3,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler(_request, _response, next) {
+    next(new AppError(429, 'ACCOUNT_DELETION_RATE_LIMITED', 'انتظر قليلًا قبل طلب رسالة حذف أخرى.'));
+  }
+});
 
 function parseUpload(request, response, next) {
   mediaUpload.single('file')(request, response, (error) => {
@@ -301,6 +310,14 @@ export function createAdminRouter({
     response.json({ accounts });
   });
 
+  router.post('/accounts/:accountId/deletion/request', accountDeletionLimiter,
+    validate(accountIdSchema, 'params'), async (request, response) => {
+      response.status(202).json(await authService.requestAdminAccountDeletion(
+        request.authenticated.user,
+        request.params.accountId
+      ));
+    });
+
   router.get('/administrators', async (request, response) => {
     response.json({ administrators: await authService.listAdministrators(request.authenticated.user) });
   });
@@ -407,11 +424,19 @@ export function createAdminRouter({
   });
 
   router.delete('/accounts/:accountId', validate(accountIdSchema, 'params'), async (request, response) => {
-    const result = await authService.deletePendingAccount(
-      request.authenticated.user,
-      request.params.accountId
-    );
-    response.json(result);
+    const target = await authService.repository?.findUserById?.(request.params.accountId);
+    if (target?.role === 'specialist' && target.approvalStatus === 'pending') {
+      const removed = await authService.deletePendingAccount(
+        request.authenticated.user,
+        request.params.accountId
+      );
+      response.json(removed);
+      return;
+    }
+    if (target) {
+      throw new AppError(404, 'PENDING_ACCOUNT_NOT_FOUND', 'حذف الطلب متاح للحسابات الأخصائية بانتظار الاعتماد فقط.');
+    }
+    throw new AppError(404, 'ACCOUNT_NOT_FOUND', 'الحساب غير موجود.');
   });
 
   router.patch('/accounts/:accountId/status', validate(accountStatusSchema), async (request, response) => {

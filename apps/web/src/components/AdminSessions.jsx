@@ -173,10 +173,12 @@ function AppointmentMonitor() {
       </div>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       {actionError && <p className="auth-error" role="alert">{actionError}</p>}
-      {state.loading ? <p className="dashboard-loading" role="status">جارٍ تحميل الحجوزات…</p>
+      {state.loading && !state.data ? <p className="dashboard-loading" role="status">جارٍ تحميل الحجوزات…</p>
         : records.length === 0 ? <p className="dashboard-empty-state">لا توجد حجوزات تطابق عوامل التصفية.</p>
           : (
-            <div className="admin-session-table-wrap">
+            <>
+            {state.loading && <p className="admin-dashboard-working" role="status">جارٍ تحديث الحجوزات…</p>}
+            <div className="admin-session-table-wrap" aria-busy={state.loading}>
               <table className="admin-session-table">
                 <thead><tr><th>ولي الأمر</th><th>الطفل</th><th>الأخصائي</th><th>الموعد</th><th>الحجز</th><th>الاجتماع</th><th>الإجراءات</th></tr></thead>
                 <tbody>{records.map((appointment) => (
@@ -203,6 +205,7 @@ function AppointmentMonitor() {
                 ))}</tbody>
               </table>
             </div>
+            </>
           )}
       <Paginator page={state.page} pages={state.data?.pages ?? 0} onChange={state.setPage} />
       {selected && (

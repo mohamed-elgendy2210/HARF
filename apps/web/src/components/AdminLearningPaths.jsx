@@ -1043,14 +1043,14 @@ export default function AdminLearningPaths({ logoUrl }) {
                     <label className="admin-level-game-option" key={game.gameId}>
                       <input type="checkbox" checked={levelEditor.gameIds.includes(game.gameId)}
                         onChange={() => toggleLevelGame(game.gameId)} />
-                      <span>{game.title}<small>{game.gameId}</small></span>
+                      <span>{game.title}</span>
                     </label>
                   ))}
                 </div>
                 <ol className="admin-level-selected-games">
                   {levelEditor.gameIds.map((gameId, index) => (
                     <li key={gameId}>
-                      <span>{availableGames.find((game) => game.gameId === gameId)?.title ?? gameId}</span>
+                      <span>{availableGames.find((game) => game.gameId === gameId)?.title ?? 'لعبة غير متاحة'}</span>
                       <label><input type="checkbox" checked={levelEditor.mandatoryGameIds.includes(gameId)}
                         onChange={() => toggleLevelGame(gameId, true)} /> إلزامية</label>
                       <button type="button" disabled={index === 0} onClick={() => moveLevelGame(index, -1)} aria-label="رفع اللعبة">↑</button>

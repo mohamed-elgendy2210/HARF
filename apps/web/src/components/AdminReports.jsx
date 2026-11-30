@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import { usePolling } from '../lib/usePolling.js';
 
@@ -122,8 +122,25 @@ export default function AdminReports() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [report, setReport] = useState(null);
+  const [gameTitles, setGameTitles] = useState({});
+  const [gameCatalogError, setGameCatalogError] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    apiRequest('/api/v1/games')
+      .then(({ games }) => {
+        if (active) {
+          setGameTitles(Object.fromEntries(games.map(({ id, title }) => [id, title])));
+          setGameCatalogError('');
+        }
+      })
+      .catch((requestError) => {
+        if (active) setGameCatalogError(requestError.message);
+      });
+    return () => { active = false; };
+  }, []);
+
   const refreshReport = useCallback(async () => {
     if (!report) return;
     try {
@@ -166,7 +183,7 @@ export default function AdminReports() {
     ? topChartItems(report.specialists.byCategory, (item) => item.category, (item) => item.count, 'بقية التخصصات')
     : [];
   const gameChart = report
-    ? topChartItems(report.gameUsage.byGame, (item) => item.gameId, (item) => item.attemptCount, 'بقية الألعاب')
+    ? topChartItems(report.gameUsage.byGame, (item) => gameTitles[item.gameId] ?? 'لعبة غير متاحة', (item) => item.attemptCount, 'بقية الألعاب')
     : [];
   const appointmentChart = report
     ? Object.entries(report.appointments.reduce((totals, item) => ({
@@ -215,6 +232,9 @@ export default function AdminReports() {
         </button>
       </form>
       {error && <p className="auth-error" role="alert">{error}</p>}
+      {gameCatalogError && <p className="dashboard-privacy-note" role="status">
+        تعذر تحميل أسماء الألعاب من المكتبة: {gameCatalogError}
+      </p>}
       {loading && <p className="dashboard-loading" role="status">جارٍ تحميل بيانات التقرير…</p>}
       {report && !loading && (
         <>
@@ -248,7 +268,12 @@ export default function AdminReports() {
           <ReportTable title="الأخصائيون حسب التخصص" headers={['التخصص', 'الحسابات']}
             rows={report.specialists.byCategory.map(({ category, count }) => [category, numberFormat.format(count)])} />
           <ReportTable title="استخدام الألعاب" headers={['معرّف اللعبة', 'المحاولات', 'إجابات صحيحة', 'إجمالي الإجابات']}
-            rows={report.gameUsage.byGame.map((item) => [item.gameId, numberFormat.format(item.attemptCount), numberFormat.format(item.correctAnswers), numberFormat.format(item.answeredQuestions)])} />
+            rows={report.gameUsage.byGame.map((item) => [
+              gameTitles[item.gameId] ?? 'لعبة غير متاحة',
+              numberFormat.format(item.attemptCount),
+              numberFormat.format(item.correctAnswers),
+              numberFormat.format(item.answeredQuestions)
+            ])} />
           <ReportTable title="المسارات التعليمية" headers={['المقياس', 'القيمة']}
             rows={[
               ['أطفال لديهم تقدم مسجل (مجمّع)', numberFormat.format(report.learningProgress.childrenWithProgress)],

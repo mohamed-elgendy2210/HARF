@@ -39,6 +39,8 @@ import { SessionPaymentService } from './services/sessionPaymentService.js';
 import { createRoleRepository, ensureRoleIndexes, seedSystemRoles } from './db/roleRepository.js';
 import { RoleService } from './services/roleService.js';
 import { ensureGamificationIndexes, GamificationService } from './services/gamificationService.js';
+import { createAccountDeletionRepository } from './db/accountDeletionRepository.js';
+import { AccountDeletionService } from './services/accountDeletionService.js';
 
 const logger = createLogger({ level: config.logLevel, isProduction: config.isProduction });
 
@@ -75,6 +77,16 @@ export async function createServerApp({ startExpiryWorker = true } = {}) {
     storageDirectory: path.join(config.mediaStorageDir, 'specialist-verification')
   });
   await specialistDocumentService.initialize();
+  const subscriptionReceiptService = new PaymentReceiptService({
+    storageDirectory: path.join(config.mediaStorageDir, 'payment-receipts'),
+    blobPrefix: 'payment-receipts'
+  });
+  await subscriptionReceiptService.initialize();
+  const sessionPaymentReceiptService = new PaymentReceiptService({
+    storageDirectory: path.join(config.mediaStorageDir, 'session-payment-receipts'),
+    blobPrefix: 'session-payment-receipts'
+  });
+  await sessionPaymentReceiptService.initialize();
   const childRepository = createChildRepository();
   const childService = new ChildService({ repository: childRepository });
   const emailService = createEmailService(config.smtp);
@@ -127,6 +139,12 @@ export async function createServerApp({ startExpiryWorker = true } = {}) {
     storageDirectory: config.mediaStorageDir
   });
   await mediaAssetService.initialize();
+  const accountDeletionService = new AccountDeletionService({
+    repository: createAccountDeletionRepository(),
+    specialistDocumentService,
+    subscriptionReceiptService,
+    sessionPaymentReceiptService
+  });
   const authService = new AuthService({
     repository,
     emailService,
@@ -134,7 +152,8 @@ export async function createServerApp({ startExpiryWorker = true } = {}) {
     logger,
     appOrigin: config.appOrigin,
     googleClientId: config.googleClientId,
-    specialistDocumentService
+    specialistDocumentService,
+    accountDeletionService
   });
   const platformSettingsService = new PlatformSettingsService({
     repository: createPlatformSettingsRepository(),
@@ -148,20 +167,14 @@ export async function createServerApp({ startExpiryWorker = true } = {}) {
     childRepository,
     notificationService,
     logger,
-    receiptService: new PaymentReceiptService({
-      storageDirectory: path.join(config.mediaStorageDir, 'payment-receipts'),
-      blobPrefix: 'payment-receipts'
-    })
+    receiptService: subscriptionReceiptService
   });
   await subscriptionService.receiptService.initialize();
   const sessionPaymentService = new SessionPaymentService({
     repository: sessionPaymentRepository,
     paymentRepository,
     authRepository: repository,
-    receiptService: new PaymentReceiptService({
-      storageDirectory: path.join(config.mediaStorageDir, 'session-payment-receipts'),
-      blobPrefix: 'session-payment-receipts'
-    }),
+    receiptService: sessionPaymentReceiptService,
     appointmentService,
     notificationService,
     logger

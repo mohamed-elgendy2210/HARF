@@ -53,7 +53,7 @@ function GameHeader({ backHref = '/games', showAuth = true, immersive = false, o
     <header className={`game-page__header${immersive ? ' game-page__header--immersive' : ''}`}>
       <a className="button button--small button--outline" href={backHref} onClick={onBack}>العودة</a>
       {immersive ? <strong>عالم حرف للتعلّم واللعب</strong> : <BrandLogo compact homeHref="/" logoUrl={logoUrl} />}
-      {showAuth && <AuthPanel />}
+      {showAuth && <AuthPanel logoUrl={logoUrl} />}
     </header>
   );
 }
@@ -205,8 +205,8 @@ function GameCatalog({ settings }) {
                   <p>{game.description}</p>
                   <span className="game-card__meta">{game.questionCount} أسئلة قصيرة · {game.companion}</span>
                   {needsSubscription
-                    ? <a className="button button--primary" href="/dashboard?section=billing">عرض الاشتراك</a>
-                    : <a className="button button--primary" href={gameHref(game.id, childId, 'all')}>
+                    ? <a className="button button--primary game-catalog__action" href="/dashboard?section=billing">عرض الاشتراك</a>
+                    : <a className="button button--primary game-catalog__action" href={gameHref(game.id, childId, 'all')}>
                       {game.access === 'trial' ? 'ابدأ مجانًا' : 'ابدأ اللعبة'}
                     </a>}
                   {game.access === 'trial'

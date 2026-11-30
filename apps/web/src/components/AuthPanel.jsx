@@ -154,6 +154,7 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
     const url = new URL(window.location.href);
     const verificationToken = url.searchParams.get('verify-email');
     const passwordToken = url.searchParams.get('reset-password');
+    const deletionToken = url.searchParams.get('confirm-account-deletion');
     if (verificationToken) {
       setOpen(true);
       setView('login');
@@ -174,6 +175,23 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
       setView('reset');
       setOpen(true);
       url.searchParams.delete('reset-password');
+      window.history.replaceState({}, '', url);
+    } else if (deletionToken) {
+      setOpen(true);
+      setBusy(true);
+      apiRequest('/api/v1/auth/account/deletion/confirm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: deletionToken })
+      }).then((result) => {
+        setUser(null);
+        setCsrfToken('');
+        setView('login');
+        setNotice(result.message);
+      }).catch((requestError) => {
+        setError(requestError.message);
+      }).finally(() => setBusy(false));
+      url.searchParams.delete('confirm-account-deletion');
       window.history.replaceState({}, '', url);
     }
   }, []);
@@ -614,7 +632,6 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
                   user={user}
                   onBack={returnHome}
                   backLabel="العودة للموقع"
-                  onPasswordRecovery={() => startView('forgot')}
                   onSignOut={signOut}
                   onProfileUpdated={setUser}
                   onReauthenticate={() => {
@@ -694,8 +711,8 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
           }}>
             <section ref={authDialogRef} className="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-dialog-description">
               <button className="auth-close" type="button" aria-label="إغلاق" onClick={() => setOpen(false)}>×</button>
-              <div className="auth-dialog__brand" aria-hidden="true">
-                <span>ح</span>
+              <div className="auth-dialog__brand">
+                <BrandLogo compact homeHref="/" logoUrl={logoUrl} />
                 <small>مساحة آمنة للعائلة</small>
               </div>
               <h2 id="auth-title">
