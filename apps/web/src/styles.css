@@ -5751,6 +5751,11 @@ summary:focus-visible {
   align-items: stretch;
 }
 
+.plan-grid--free-only {
+  grid-template-columns: minmax(0, 420px);
+  justify-content: center;
+}
+
 .plan-card {
   min-height: 265px;
   padding: 23px;

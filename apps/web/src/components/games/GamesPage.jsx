@@ -211,7 +211,7 @@ function GameCatalog({ settings }) {
                       {game.access === 'trial' ? 'ابدأ مجانًا' : 'ابدأ اللعبة'}
                     </a>}
                   {game.access === 'trial'
-                    ? <small>اللعب التجريبي مجاني، ولا تُحفظ نتيجته في سجل الطفل.</small>
+                    ? <small>اللعب مجاني للزوار، ولا تُحفظ نتيجته في سجل الطفل.</small>
                     : <small>تتطلب اللعبة اشتراكًا نشطًا وموافقة حفظ أنشطة التعلّم للطفل.</small>}
                 </article>
               );
@@ -426,7 +426,7 @@ function GamePlay({ gameId }) {
     : isTrial
       ? requestedChildId
         ? 'كل ألعاب الطفل'
-        : enteredFromHomepage ? 'العودة للألعاب التجريبية' : 'كل الألعاب'
+        : enteredFromHomepage ? 'العودة للألعاب المجانية' : 'كل الألعاب'
       : requestedChildId ? 'العودة لمسار الطفل' : 'لوحة الأسرة';
   const currentQuestion = game?.questions[questionIndex];
   const feedbackAudioUrl = feedback
@@ -679,7 +679,7 @@ function GamePlay({ gameId }) {
         {game && (
           <>
             <header className="game-play__heading">
-              <span className="dashboard-eyebrow">{isTrial ? 'لعبة تجريبية مجانية' : 'نشاط لملف الطفل'}</span>
+              <span className="dashboard-eyebrow">{isTrial ? 'لعبة مجانية للزوار' : 'نشاط لملف الطفل'}</span>
               <h1>{game.title}</h1>
               <p>{game.description}</p>
             </header>
@@ -983,7 +983,7 @@ function GamePlay({ gameId }) {
             {error && game && <p className="game-error" role="alert">{error}</p>}
             <p className="game-privacy-note">
               {isTrial
-                ? 'اللعبة التجريبية لا تحفظ إجاباتك أو أي بيانات شخصية.'
+                ? 'اللعب المجاني للزوار لا يحفظ إجاباتك أو بياناتك الشخصية.'
                 : 'لا تُحفظ إجابات كل سؤال؛ يُسجل فقط ملخص النتيجة عند موافقة ولي الأمر.'}
             </p>
           </>

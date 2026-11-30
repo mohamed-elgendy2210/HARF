@@ -147,7 +147,7 @@ function Header({ specialistPage = false, settings }) {
         <a href={homeAnchor('plans')} onClick={() => setMenuOpen(false)}>الأسعار</a>
         <a href={homeAnchor('journey')} onClick={() => setMenuOpen(false)}>ولي الأمر</a>
         <a href={homeAnchor('skills')} onClick={() => setMenuOpen(false)}>المميزات</a>
-        <a href={homeAnchor('trial-games')} onClick={() => setMenuOpen(false)}>الألعاب التجريبية</a>
+        <a href={homeAnchor('trial-games')} onClick={() => setMenuOpen(false)}>ألعاب مجانية</a>
         <a href="/specialists" onClick={() => setMenuOpen(false)}>الأخصائيون</a>
         <a href={homeAnchor('steps')} onClick={() => setMenuOpen(false)}>كيف نشتغل</a>
       </nav>
@@ -180,13 +180,13 @@ function TrialGames() {
     <section className="section trial-games-section" id="trial-games">
       <SectionHeading
         eyebrow="ابدأوا مجانًا"
-        title="الألعاب التجريبية للزوار"
-        description="جرّبوا أربع ألعاب تعليمية قصيرة مجانًا، دون إنشاء حساب أو حجز موعد."
+        title="ألعاب مجانية للزوار"
+        description="العبوا ألعابًا تعليمية قصيرة مجانًا، دون إنشاء حساب أو حجز موعد."
       />
       {loading && <LoadingState compact message="بنجهز لك ألعابًا ممتعة…" />}
       {error && (
         <div className="trial-games-error" role="alert">
-          <p>تعذر تحميل الألعاب التجريبية الآن.</p>
+          <p>تعذر تحميل الألعاب المجانية الآن.</p>
           <button type="button" className="button button--small button--outline" onClick={() => {
             setLoading(true);
             setError('');
@@ -195,7 +195,7 @@ function TrialGames() {
         </div>
       )}
       {!loading && !error && games.length > 0 && (
-        <div className="trial-games-grid" aria-label="ألعاب تجريبية مجانية">
+        <div className="trial-games-grid" aria-label="ألعاب مجانية للزوار">
           {games.map((game) => (
             <article className="game-card game-card--trial" key={game.id}>
               <span className="game-card__animal" aria-hidden="true">
@@ -213,7 +213,7 @@ function TrialGames() {
         </div>
       )}
       {!loading && !error && games.length === 0 && (
-        <p className="directory-message">لا توجد ألعاب تجريبية منشورة حاليًا.</p>
+        <p className="directory-message">لا توجد ألعاب مجانية منشورة حاليًا.</p>
       )}
       <a className="trial-games-catalog-link" href="/games">استكشف مكتبة الألعاب ←</a>
     </section>
@@ -462,18 +462,15 @@ function Journey() {
           <li>وقت ممتع للعائلة في صفحة واحدة</li>
         </ul>
       </div>
-      <div className="progress-card" aria-label="مثال توضيحي لتقدم الطفل">
+      <div className="progress-card" aria-label="متابعة تقدّم الطفل">
         <div className="progress-card__top">
           <span className="progress-card__animal" aria-hidden="true">🐳</span>
           <div>
-            <span className="progress-card__caption">مثال توضيحي</span>
-            <strong>حرف اليوم: ب</strong>
+            <span className="progress-card__caption">متابعة الأسرة</span>
+            <strong>خطوات صغيرة تصنع فرقًا</strong>
           </div>
         </div>
-        <div className="progress-card__stars" aria-hidden="true">
-          <span>☆</span><span>☆</span><span>★</span><span>★</span><span>★</span>
-        </div>
-        <p>٢ من ٣ خطوات — مثال توضيحي</p>
+        <p>تابع الأنشطة التي أنجزها طفلك من ملفه، واحتفل بكل تقدّم يحققه.</p>
       </div>
     </section>
   );
@@ -508,7 +505,7 @@ function Plans() {
         currency: plan.currency,
         maximumFractionDigits: 2
       }).format(plan.amountMinor / 100)
-    : loading ? 'جارٍ تحميل السعر…' : planError ? 'تعذر تحميل السعر الحالي' : 'السعر يُعلن قريبًا';
+    : null;
   const annualPrice = plan?.annualAmountMinor
     ? new Intl.NumberFormat('ar-EG', {
         style: 'currency',
@@ -519,20 +516,27 @@ function Plans() {
 
   return (
     <section className="section section--soft" id="plans">
-      <SectionHeading title="اختار الباقة المناسبة" description="أسعار الاشتراكات الحالية يحددها مسؤول المنصة" />
-      <div className="plan-grid">
+      <SectionHeading
+        title={plan?.configured ? 'الباقات المتاحة' : 'ابدأ مجانًا'}
+        description={plan?.configured
+          ? 'اختر الاشتراك الأنسب لطفلك.'
+          : 'العب ألعابًا تعليمية مجانية من دون اشتراك أو إنشاء حساب.'}
+      />
+      <div className={`plan-grid${monthlyPrice || annualPrice ? '' : ' plan-grid--free-only'}`}>
         <article className="plan-card">
-          <h3>تجريبية</h3>
-          <p className="plan-card__price">مجانية</p>
-          <ul><li>لعبة تجريبية واحدة</li><li>بدون اشتراك</li><li>لا تحفظ بيانات شخصية</li></ul>
-          <a className="button button--small button--outline" href="/games/first-letter-trial?source=home">جرّب</a>
+          <h3>ألعاب الزوار المجانية</h3>
+          <p className="plan-card__price">مجانًا</p>
+          <ul><li>ألعاب تعليمية مختارة</li><li>من دون حساب أو اشتراك</li><li>لا تُحفظ المحاولات في سجل الطفل</li></ul>
+          <a className="button button--small button--outline" href="/games/first-letter-trial?source=home">ابدأ اللعب</a>
         </article>
-        <article className="plan-card plan-card--featured">
-          <h3>اشتراك شهري</h3>
-          <p className="plan-card__price" aria-live="polite">{monthlyPrice}</p>
-          <ul><li>الوصول للألعاب المنشورة</li><li>مسار تعلّم متدرج</li><li>متابعة أنشطة الأسرة</li></ul>
-          <a className="button button--small button--yellow" href="/dashboard?section=payments&period=monthly">اشترك شهريًا</a>
-        </article>
+        {monthlyPrice && (
+          <article className="plan-card plan-card--featured">
+            <h3>اشتراك شهري</h3>
+            <p className="plan-card__price">{monthlyPrice}</p>
+            <ul><li>الوصول للألعاب المنشورة</li><li>مسار تعلّم متدرج</li><li>متابعة أنشطة الأسرة</li></ul>
+            <a className="button button--small button--yellow" href="/dashboard?section=payments&period=monthly">اشترك شهريًا</a>
+          </article>
+        )}
         {annualPrice && (
           <article className="plan-card plan-card--annual">
             <h3>اشتراك سنوي</h3>
@@ -542,6 +546,8 @@ function Plans() {
           </article>
         )}
       </div>
+      {loading && <p className="directory-message" role="status">جارٍ تحميل الباقات المتاحة…</p>}
+      {planError && <p className="directory-message" role="alert">تعذر تحميل الباقات المدفوعة الآن.</p>}
     </section>
   );
 }
@@ -566,6 +572,8 @@ function Testimonials() {
     return () => { active = false; };
   }, []);
 
+  if (!loading && !error && testimonials.length === 0) return null;
+
   return (
     <section className="section section--white" id="testimonials">
       <SectionHeading title="آراء أولياء الأمور" description="تجارب حقيقية شاركها أولياء الأمور بعد مراجعتها واعتمادها." />
@@ -580,12 +588,6 @@ function Testimonials() {
           </article>
         ))}
       </div>}
-      {!loading && !error && testimonials.length === 0 && (
-        <div className="testimonial-empty-state">
-          <span aria-hidden="true">♡</span>
-          <p>سيُعرض هنا ما يشاركه أولياء الأمور بعد مراجعة الإدارة.</p>
-        </div>
-      )}
     </section>
   );
 }
@@ -626,7 +628,7 @@ function Footer({ settings }) {
       <nav aria-label="روابط السياسات">
         <a href="#faq">الأسئلة الشائعة</a>
         <a href="#plans">الباقات</a>
-        <a href="#home">تواصل معنا</a>
+        <a href="#home">الرئيسية</a>
       </nav>
     </footer>
   );

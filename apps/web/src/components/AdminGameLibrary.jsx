@@ -612,7 +612,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
       setTrialGameIds(savedIds);
       setSavedTrialGameIds(savedIds);
       setGames((current) => current.map((game) => ({ ...game, isTrial: savedIds.includes(game.gameId) })));
-      setNotice('تم تحديث الألعاب التجريبية الأربع للزوار.');
+      setNotice('تم تحديث الألعاب المجانية الأربع للزوار.');
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -815,13 +815,13 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
     <section className="admin-library" aria-label="مكتبة الألعاب والأصول">
       <nav className="admin-library__tabs" aria-label="أقسام مكتبة الألعاب">
         <button type="button" className={view === 'games' ? 'is-active' : ''} onClick={() => setView('games')}>الألعاب والقوالب</button>
-        <button type="button" className={view === 'trials' ? 'is-active' : ''} onClick={() => setView('trials')}>الألعاب التجريبية للزوار</button>
+        <button type="button" className={view === 'trials' ? 'is-active' : ''} onClick={() => setView('trials')}>الألعاب المجانية للزوار</button>
         <button type="button" className={view === 'assets' ? 'is-active' : ''} onClick={() => setView('assets')}>مكتبة الوسائط</button>
       </nav>
       <div className="admin-library__intro">
         <div>
           <span className="dashboard-eyebrow">حرف · المحتوى التعليمي</span>
-          <h2>{view === 'games' ? 'مكتبة الألعاب' : view === 'trials' ? 'الألعاب التجريبية للزوار' : 'إدارة الأصول والوسائط'}</h2>
+          <h2>{view === 'games' ? 'مكتبة الألعاب' : view === 'trials' ? 'الألعاب المجانية للزوار' : 'إدارة الأصول والوسائط'}</h2>
           <p>تغييرات المحتوى لا تعدّل نتائج المحاولات السابقة. تتوفر قوالب الاختيار، والتوصيل المصوّر، والتعرّف على الأصوات، والعلاقات المكانية.</p>
         </div>
         <button type="button" className="button button--small button--outline" disabled={loading || busy} onClick={loadData}>تحديث</button>
@@ -1235,9 +1235,9 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
           <section className="admin-library__trial-hero">
             <span className="admin-library__trial-hero-icon" aria-hidden="true">☆</span>
             <div>
-              <span className="admin-library__trial-eyebrow">إعداد تجربة الزائر</span>
-              <h3>اختر أربع ألعاب ليجربها الزوار</h3>
-              <p>الألعاب المختارة تظهر في سكشن «الألعاب التجريبية للزوار» بالصفحة الرئيسية. يستطيع الزائر لعبها مباشرة دون حساب، ولا تُحفظ محاولاته ضمن بيانات الأطفال.</p>
+              <span className="admin-library__trial-eyebrow">إعداد الألعاب المجانية</span>
+              <h3>اختر أربع ألعاب مجانية للزوار</h3>
+              <p>تظهر الألعاب المختارة في قسم «الألعاب المجانية للزوار» بالصفحة الرئيسية. ويمكن للزائر لعبها دون حساب؛ ولا تُحفظ محاولاته ضمن بيانات الأطفال.</p>
             </div>
             <span className={`admin-library__trial-save-state${trialSelectionChanged ? ' is-unsaved' : ''}`} role="status">
               <i aria-hidden="true" />{trialSelectionChanged ? 'تغييرات غير محفوظة' : 'الإعدادات محفوظة'}
@@ -1267,7 +1267,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                           <strong>{(game.publishedContent ?? game.draftContent).title}</strong>
                           <small>{game.status === 'published' ? `منشورة · الإصدار ${game.publishedVersion}` : 'لم تعد منشورة — استبدلها'}</small>
                         </span>
-                        <button type="button" aria-label={`إزالة ${(game.publishedContent ?? game.draftContent).title} من الألعاب التجريبية`}
+                        <button type="button" aria-label={`إزالة ${(game.publishedContent ?? game.draftContent).title} من الألعاب المجانية للزوار`}
                           disabled={busy} onClick={() => toggleTrialGame(gameId)}>×</button>
                       </>
                     ) : (

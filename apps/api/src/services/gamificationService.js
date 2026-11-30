@@ -288,7 +288,7 @@ export class GamificationService {
       const trialIds = new Set(Array.isArray(trials?.value) ? trials.value : [legacyTrial?.value].filter(Boolean));
       const invalid = gameIds.find((gameId) => !validIds.has(gameId) || trialIds.has(gameId));
       if (invalid) {
-        throw new AppError(400, 'GAME_REWARD_UNAVAILABLE', 'اختر لعبة منشورة وغير تجريبية لضبط مكافآتها.');
+        throw new AppError(400, 'GAME_REWARD_UNAVAILABLE', 'اختر لعبة منشورة وغير مخصصة للزوار لضبط مكافآتها.');
       }
     }
     const settings = await GamificationSettings.findOneAndUpdate(
@@ -783,7 +783,7 @@ export class GamificationService {
       ? trialSetting.value
       : [legacyTrial?.value].filter(Boolean));
     if (input.gameIds.some((gameId) => !publishedIds.has(gameId) || trialIds.has(gameId))) {
-      throw new AppError(400, 'LEVEL_GAME_UNAVAILABLE', 'اختر ألعابًا منشورة وغير تجريبية فقط.');
+      throw new AppError(400, 'LEVEL_GAME_UNAVAILABLE', 'اختر ألعابًا منشورة وغير مخصصة للزوار فقط.');
     }
     const peerFilter = {
       learningPathKey: input.learningPathKey,

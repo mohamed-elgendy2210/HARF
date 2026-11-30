@@ -847,7 +847,7 @@ export default function AdminLearningPaths({ logoUrl }) {
 
               <section className="admin-path-editor-section">
                 <div className="admin-path-section-heading">
-                  <span>٣</span><div><h4>أنشطة المسار وترتيبها</h4><p>الترتيب هو تسلسل الأنشطة المقترح. لا يمكن إضافة لعبة غير منشورة أو اللعبة التجريبية.</p></div>
+                  <span>٣</span><div><h4>أنشطة المسار وترتيبها</h4><p>الترتيب هو تسلسل الأنشطة المقترح. لا يمكن إضافة لعبة غير منشورة أو لعبة مجانية للزوار.</p></div>
                 </div>
                 <div className="admin-path-activity-list">
                 {editingPath.activities.map((activity, index) => (
@@ -1036,7 +1036,7 @@ export default function AdminLearningPaths({ logoUrl }) {
               </div>
               <section className="admin-path-editor-section">
                 <h4>ألعاب المستوى وترتيبها</h4>
-                <p>الألعاب المتاحة مأخوذة من أنشطة المسار المنشورة وغير التجريبية.</p>
+                <p>الألعاب المتاحة مأخوذة من أنشطة المسار المنشورة، باستثناء الألعاب المجانية للزوار.</p>
                 <div className="admin-level-game-picker">
                   {availableGames.filter(({ gameId }) => paths.find(({ key }) => key === levelEditor.learningPathKey)
                     ?.activities.some((activity) => activity.gameId === gameId)).map((game) => (

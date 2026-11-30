@@ -89,7 +89,7 @@ export class LearningPathService {
       .map((game) => game.gameId));
     const unavailable = input.activities.find(({ gameId }) => !availableIds.has(gameId));
     if (unavailable) {
-      throw new AppError(400, 'LEARNING_ACTIVITY_UNAVAILABLE', 'لا يمكن إضافة لعبة غير منشورة أو اللعبة التجريبية إلى مسار ولي الأمر.');
+      throw new AppError(400, 'LEARNING_ACTIVITY_UNAVAILABLE', 'لا يمكن إضافة لعبة غير منشورة أو مجانية للزوار إلى مسار ولي الأمر.');
     }
 
     const path = await this.repository.updatePath({
@@ -178,7 +178,7 @@ export class LearningPathService {
       .map((game) => game.gameId));
     const unavailable = activities.find(({ gameId }) => !availableIds.has(gameId));
     if (unavailable) {
-      throw new AppError(400, 'LEARNING_ACTIVITY_UNAVAILABLE', 'لا يمكن إضافة لعبة غير منشورة أو اللعبة التجريبية إلى مسار ولي الأمر.');
+      throw new AppError(400, 'LEARNING_ACTIVITY_UNAVAILABLE', 'لا يمكن إضافة لعبة غير منشورة أو مجانية للزوار إلى مسار ولي الأمر.');
     }
     if (!questionnaire) throw new AppError(503, 'LEARNING_QUESTIONNAIRE_UNAVAILABLE', 'لم يتم إعداد استبيان تعلّم منشور بعد.');
     const allowedOptionIds = new Set(questionnaire.questions.flatMap(({ options }) => options.map(({ id }) => id)));
@@ -710,7 +710,7 @@ export class LearningPathService {
       const path = await this.repository.getPath();
       if (!path?.activities.some((activity) => activity.gameId === gameId)) return;
       if (path.activities.length <= 1) {
-        throw new AppError(409, 'LEARNING_PATH_REQUIRES_ACTIVITY', 'أضف نشاطًا آخر إلى مسار التعلّم قبل اختياره لعبة تجريبية.');
+        throw new AppError(409, 'LEARNING_PATH_REQUIRES_ACTIVITY', 'أضف نشاطًا آخر إلى مسار التعلّم قبل إتاحته مجانًا للزوار.');
       }
       await this.updatePath(actor, {
         title: path.title,
@@ -723,7 +723,7 @@ export class LearningPathService {
     const paths = await this.repository.listPaths();
     const affectedPaths = paths.filter((path) => path.activities.some((activity) => activity.gameId === gameId));
     if (affectedPaths.some((path) => path.status === 'published' && path.activities.length <= 1)) {
-      throw new AppError(409, 'LEARNING_PATH_REQUIRES_ACTIVITY', 'أضف نشاطًا آخر أو أوقف نشر المسار قبل اختيار اللعبة كنشاط تجريبي.');
+      throw new AppError(409, 'LEARNING_PATH_REQUIRES_ACTIVITY', 'أضف نشاطًا آخر أو أوقف نشر المسار قبل إتاحته مجانًا للزوار.');
     }
     for (const path of affectedPaths.filter(({ activities }) => activities.length > 1)) {
       await this.repository.updatePathByKey(path.key, {
@@ -740,7 +740,7 @@ export class LearningPathService {
       && path.activities.length <= 1
       && gameIds.includes(path.activities[0]?.gameId));
     if (blockedPath) {
-      throw new AppError(409, 'LEARNING_PATH_REQUIRES_ACTIVITY', `أضف نشاطًا آخر إلى مسار «${blockedPath.title}» قبل اختياره لعبة تجريبية.`);
+      throw new AppError(409, 'LEARNING_PATH_REQUIRES_ACTIVITY', `أضف نشاطًا آخر إلى مسار «${blockedPath.title}» قبل إتاحة اللعبة مجانًا للزوار.`);
     }
   }
 
