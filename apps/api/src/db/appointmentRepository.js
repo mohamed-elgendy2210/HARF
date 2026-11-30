@@ -227,16 +227,55 @@ export function createAppointmentRepository() {
         _id: appointmentId,
         specialistUserId,
         status: 'accepted',
-        $or: [
-          { sessionStatus: 'not_started' },
-          { sessionStatus: { $exists: false } }
-        ],
-        startsAt: { $lte: joinUntil }
+        $and: [
+          { $or: [
+            { sessionStatus: 'not_started' },
+            { sessionStatus: { $exists: false } }
+          ] },
+          { $or: [
+            { startsAt: { $lte: joinUntil } },
+            { 'earlyStart.status': 'accepted' }
+          ] }
+        ]
       }, {
         $set: {
           sessionStatus: 'in_progress',
           sessionStartedAt: now,
           ...(hasMeeting ? { 'meeting.status': 'live', 'meeting.startedAt': now } : {})
+        }
+      }, { new: true, runValidators: true }).lean();
+    },
+    requestEarlyStart(appointmentId, specialistUserId, now) {
+      return Appointment.findOneAndUpdate({
+        _id: appointmentId,
+        specialistUserId,
+        status: 'accepted',
+        sessionStatus: 'not_started',
+        startsAt: { $gt: now },
+        'earlyStart.status': { $nin: ['pending', 'accepted'] }
+      }, {
+        $set: {
+          earlyStart: {
+            status: 'pending',
+            requestedAt: now,
+            respondedAt: null,
+            acceptedAt: null
+          }
+        }
+      }, { new: true, runValidators: true }).lean();
+    },
+    respondEarlyStart(appointmentId, parentUserId, now, decision) {
+      return Appointment.findOneAndUpdate({
+        _id: appointmentId,
+        parentUserId,
+        status: 'accepted',
+        sessionStatus: 'not_started',
+        'earlyStart.status': 'pending'
+      }, {
+        $set: {
+          'earlyStart.status': decision,
+          'earlyStart.respondedAt': now,
+          ...(decision === 'accepted' ? { 'earlyStart.acceptedAt': now } : {})
         }
       }, { new: true, runValidators: true }).lean();
     },

@@ -77,6 +77,10 @@ export const appointmentDecisionSchema = z.object({
   decisionNote: z.string().trim().max(300).optional().default('')
 }).strict();
 
+export const earlyStartDecisionSchema = z.object({
+  decision: z.enum(['accepted', 'rejected'])
+}).strict();
+
 export const completeAppointmentSessionSchema = z.object({
   privateNotes: z.string().trim().max(4000).default(''),
   parentReport: z.object({

@@ -611,11 +611,37 @@ function createMemoryRepository() {
         appointment.meetingProvisioningErrorCode = errorCode;
         return structuredClone(appointment);
       },
+      async requestEarlyStart(appointmentId, specialistUserId, now) {
+        const appointment = appointments.get(String(appointmentId));
+        if (!appointment || String(appointment.specialistUserId) !== String(specialistUserId)
+          || appointment.status !== 'accepted'
+          || appointment.sessionStatus !== 'not_started'
+          || appointment.startsAt <= now
+          || ['pending', 'accepted'].includes(appointment.earlyStart?.status)) return null;
+        appointment.earlyStart = {
+          status: 'pending',
+          requestedAt: now,
+          respondedAt: null,
+          acceptedAt: null
+        };
+        return structuredClone(appointment);
+      },
+      async respondEarlyStart(appointmentId, parentUserId, now, decision) {
+        const appointment = appointments.get(String(appointmentId));
+        if (!appointment || String(appointment.parentUserId) !== String(parentUserId)
+          || appointment.status !== 'accepted'
+          || appointment.sessionStatus !== 'not_started'
+          || appointment.earlyStart?.status !== 'pending') return null;
+        appointment.earlyStart.status = decision;
+        appointment.earlyStart.respondedAt = now;
+        if (decision === 'accepted') appointment.earlyStart.acceptedAt = now;
+        return structuredClone(appointment);
+      },
       async startSession(appointmentId, specialistUserId, now, joinUntil, hasMeeting) {
         const appointment = appointments.get(String(appointmentId));
         if (!appointment || String(appointment.specialistUserId) !== String(specialistUserId)
           || appointment.status !== 'accepted' || (appointment.sessionStatus ?? 'not_started') !== 'not_started'
-          || appointment.startsAt > joinUntil) return null;
+          || (appointment.startsAt > joinUntil && appointment.earlyStart?.status !== 'accepted')) return null;
         Object.assign(appointment, {
           sessionStatus: 'in_progress',
           sessionStartedAt: now,

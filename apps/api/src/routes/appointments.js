@@ -13,6 +13,7 @@ import {
   appointmentParamsSchema,
   createAppointmentSchema,
   completeAppointmentSessionSchema,
+  earlyStartDecisionSchema,
   sessionReportDraftSchema,
   publishSessionReportSchema
 } from '../validation/appointments.js';
@@ -71,6 +72,23 @@ export function createAppointmentsRouter({ authenticationMiddleware, appointment
       request.authenticated.user,
       request.params.appointmentId,
       request.body
+    );
+    response.json({ appointment });
+  });
+
+  router.post('/:appointmentId/early-start/request', requireRole('specialist'), requireCsrf, validate(appointmentParamsSchema, 'params'), async (request, response) => {
+    const appointment = await appointmentService.requestEarlyStart(
+      request.authenticated.user,
+      request.params.appointmentId
+    );
+    response.json({ appointment });
+  });
+
+  router.post('/:appointmentId/early-start/respond', requireRole('parent'), requireCsrf, validate(appointmentParamsSchema, 'params'), validate(earlyStartDecisionSchema), async (request, response) => {
+    const appointment = await appointmentService.respondEarlyStart(
+      request.authenticated.user,
+      request.params.appointmentId,
+      request.body.decision
     );
     response.json({ appointment });
   });

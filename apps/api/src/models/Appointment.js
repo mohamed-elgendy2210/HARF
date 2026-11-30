@@ -59,6 +59,13 @@ const sessionPaymentSchema = new mongoose.Schema({
   history: { type: [sessionPaymentReviewSchema], default: [] }
 }, { _id: false, versionKey: false, strict: 'throw' });
 
+const earlyStartSchema = new mongoose.Schema({
+  status: { type: String, enum: ['pending', 'accepted', 'rejected'], default: null },
+  requestedAt: { type: Date, default: null },
+  respondedAt: { type: Date, default: null },
+  acceptedAt: { type: Date, default: null }
+}, { _id: false, versionKey: false, strict: 'throw' });
+
 const appointmentSchema = new mongoose.Schema({
   parentUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   childId: { type: mongoose.Schema.Types.ObjectId, ref: 'Child', required: true },
@@ -86,6 +93,7 @@ const appointmentSchema = new mongoose.Schema({
   meetingProvisioningFailedAt: { type: Date, default: null },
   meetingProvisioningErrorCode: { type: String, trim: true, maxlength: 80, default: '' },
   payment: { type: sessionPaymentSchema, default: undefined },
+  earlyStart: { type: earlyStartSchema, default: undefined },
   privateSpecialistNotes: { type: String, trim: true, maxlength: 4000, default: '' },
   parentProgressReport: {
     status: { type: String, enum: ['draft', 'published'] },

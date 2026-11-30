@@ -92,6 +92,12 @@ function serializeAppointment(record, viewerRole) {
     sessionSpecialistNoShowAt: record.sessionSpecialistNoShowAt ?? null,
     meetingStatus: record.meeting?.status ?? (record.meetingProvisioningFailedAt ? 'failed' : null),
     meetingAvailable: Boolean(record.meeting?.roomName),
+    earlyStart: record.earlyStart ? {
+      status: record.earlyStart.status ?? null,
+      requestedAt: record.earlyStart.requestedAt ?? null,
+      respondedAt: record.earlyStart.respondedAt ?? null,
+      acceptedAt: record.earlyStart.acceptedAt ?? null
+    } : null,
     ...(record.payment ? { payment: viewerRole === 'specialist'
       ? { status: record.payment.status }
       : {
@@ -703,6 +709,77 @@ export class AppointmentService {
     return ensured.appointment;
   }
 
+  async requestEarlyStart(specialist, appointmentId) {
+    const specialistId = idOf(specialist);
+    const now = this.now();
+    const owned = await this.repository.findOwnedAppointment(appointmentId, 'specialistUserId', specialistId);
+    if (!owned) throw new AppError(404, 'APPOINTMENT_NOT_FOUND', 'The appointment was not found.');
+    if (owned.status !== 'accepted'
+      || owned.sessionStatus !== 'not_started'
+      || new Date(owned.startsAt).getTime() <= now.getTime()) {
+      throw new AppError(409, 'EARLY_START_NOT_AVAILABLE', 'يمكن إرسال طلب البدء المبكر فقط لجلسة مؤكدة ولم يحن موعدها.');
+    }
+    if (owned.payment && owned.payment.status !== 'approved') {
+      throw new AppError(409, 'EARLY_START_PAYMENT_PENDING', 'لا يمكن طلب البدء المبكر قبل اعتماد دفع الجلسة بالكامل.');
+    }
+    const updated = await this.repository.requestEarlyStart(appointmentId, specialistId, now);
+    if (!updated) throw new AppError(409, 'EARLY_START_REQUEST_UNAVAILABLE', 'يوجد طلب بدء مبكر قيد المعالجة أو أن الجلسة لم تعد قابلة للبدء.');
+    await this.audit('appointment.early_start_requested', specialist, updated.parentUserId, {
+      appointmentId,
+      originalStartsAt: updated.startsAt
+    });
+    await this.notify(updated.parentUserId, {
+      type: NOTIFICATION_TYPES.APPOINTMENT_DECISION,
+      title: 'الأخصائي متاح لبدء الجلسة الآن',
+      message: 'يريد الأخصائي بدء الجلسة قبل موعدها المحدد. وافق للموافقة على البدء المبكر.',
+      resourceType: 'appointment',
+      resourceId: appointmentId,
+      actionUrl: `/dashboard?section=appointments&appointmentId=${encodeURIComponent(appointmentId)}`
+    });
+    return this.serializeForViewer(updated, 'specialist');
+  }
+
+  async respondEarlyStart(parent, appointmentId, decision) {
+    const now = this.now();
+    const owned = await this.repository.findOwnedAppointment(appointmentId, 'parentUserId', idOf(parent));
+    if (!owned) throw new AppError(404, 'APPOINTMENT_NOT_FOUND', 'The appointment was not found.');
+    if (owned.status !== 'accepted'
+      || owned.sessionStatus !== 'not_started'
+      || owned.earlyStart?.status !== 'pending') {
+      throw new AppError(409, 'EARLY_START_REQUEST_NOT_PENDING', 'لا يوجد طلب بدء مبكر بانتظار ردك.');
+    }
+    if (decision === 'accepted' && owned.payment && owned.payment.status !== 'approved') {
+      throw new AppError(409, 'EARLY_START_PAYMENT_PENDING', 'لا يمكن الموافقة على البدء المبكر قبل اعتماد الدفع.');
+    }
+    const updated = await this.repository.respondEarlyStart(
+      appointmentId,
+      idOf(parent),
+      now,
+      decision
+    );
+    if (!updated) throw new AppError(409, 'EARLY_START_RESPONSE_FAILED', 'تعذر حفظ رد البدء المبكر.');
+    await this.audit(`appointment.early_start_${decision}`, parent, updated.specialistUserId, {
+      appointmentId,
+      originalStartsAt: updated.startsAt
+    });
+    await this.notify(updated.specialistUserId, {
+      type: NOTIFICATION_TYPES.APPOINTMENT_DECISION,
+      title: decision === 'accepted' ? 'وافق ولي الأمر على البدء المبكر' : 'رفض ولي الأمر البدء المبكر',
+      message: decision === 'accepted'
+        ? 'وافق ولي الأمر على بدء الجلسة الآن. يبقى الموعد المحفوظ بتاريخ الجلسة الأصلي.'
+        : 'لم يوافق ولي الأمر على بدء الجلسة المبكر؛ سيبقى الموعد في موعده الأصلي.',
+      resourceType: 'appointment',
+      resourceId: appointmentId,
+      actionUrl: `/specialist?section=appointments&appointmentId=${encodeURIComponent(appointmentId)}`
+    });
+    let result = updated;
+    if (decision === 'accepted' && this.videoProviderService?.isConfigured()) {
+      const ensured = await this.ensureMeeting(updated, idOf(updated.specialistUserId), { allowPast: true });
+      result = ensured.appointment;
+    }
+    return this.serializeForViewer(result, 'parent');
+  }
+
   async startSession(specialist, appointmentId) {
     const now = this.now();
     const joinUntil = new Date(now.getTime() + this.meetingRules.specialistEarlyJoinMinutes * 60 * 1000);
@@ -945,10 +1022,12 @@ export class AppointmentService {
       throw new AppError(503, 'VIDEO_PROVIDER_NOT_CONFIGURED', 'Video consultations are not configured.');
     }
     if (!appointment.meeting?.roomName) {
-      if (new Date(appointment.startsAt).getTime() <= now.getTime()) {
-        throw new AppError(409, 'MEETING_NOT_READY', 'This confirmed appointment does not have a meeting room.');
+      const allowEarly = appointment.earlyStart?.status === 'accepted';
+      if (!allowEarly && new Date(appointment.startsAt).getTime() > now.getTime()) {
+        appointment = (await this.ensureMeeting(appointment, idOf(appointment.specialistUserId), { allowPast: false })).appointment;
+      } else if (allowEarly) {
+        appointment = (await this.ensureMeeting(appointment, idOf(appointment.specialistUserId), { allowPast: true })).appointment;
       }
-      appointment = (await this.ensureMeeting(appointment, idOf(appointment.specialistUserId), { allowPast: false })).appointment;
     }
     if (!appointment.meeting || !['scheduled', 'live'].includes(appointment.meeting.status)) {
       throw new AppError(409, 'MEETING_NOT_AVAILABLE', 'This meeting is no longer available.');
@@ -981,6 +1060,9 @@ export class AppointmentService {
     const opensAt = new Date(appointment.startsAt).getTime() - earlyMinutes * 60 * 1000;
     const closesAt = new Date(appointment.endsAt).getTime()
       + this.meetingRules.postAppointmentGraceMinutes * 60 * 1000;
+    if (appointment.earlyStart?.status === 'accepted') {
+      return now.getTime() <= closesAt;
+    }
     return now.getTime() >= opensAt && now.getTime() <= closesAt;
   }
 
@@ -998,6 +1080,7 @@ export class AppointmentService {
     const opensAt = new Date(appointment.startsAt).getTime() - earlyMinutes * 60 * 1000;
     const closesAt = new Date(appointment.endsAt).getTime()
       + this.meetingRules.postAppointmentGraceMinutes * 60 * 1000;
+    if (appointment.earlyStart?.status === 'accepted') return;
     if (now.getTime() < opensAt) {
       throw new AppError(409, 'MEETING_NOT_OPEN_YET', 'The meeting can be joined shortly before the appointment.');
     }

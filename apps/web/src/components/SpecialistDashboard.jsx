@@ -313,6 +313,23 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
     }
   };
 
+  const requestEarlyStart = async (appointment) => {
+    if (!window.confirm(`هل تريد إرسال طلب بدء الجلسة المبكر لولي أمر ${appointment.childName} قبل الموعد المحدد؟`)) return;
+    setBusySessionId(appointment.id);
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest(`/api/v1/appointments/${appointment.id}/early-start/request`, { method: 'POST' });
+      setNotice('تم إرسال إشعار لولي الأمر بالموافقة على البدء المبكر.');
+      await loadData();
+    } catch (requestError) {
+      setError(requestError.message);
+      if (requestError.status === 401) onReauthenticate();
+    } finally {
+      setBusySessionId('');
+    }
+  };
+
   const updateSession = async (appointment, action) => {
     let body;
     if (action === 'complete') {
@@ -918,6 +935,22 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                     {appointment.status === 'accepted'
                       && !['completed', 'no_show', 'specialist_no_show'].includes(appointment.sessionStatus) && (
                       <div className="specialist-appointment-card__actions">
+                        {appointment.earlyStart?.status !== 'accepted'
+                          && appointment.earlyStart?.status !== 'pending'
+                          && new Date(appointment.startsAt).getTime() > appointmentClock
+                          && (
+                            <button type="button" className="button button--small button--primary"
+                              disabled={Boolean(busySessionId)}
+                              onClick={() => void requestEarlyStart(appointment)}>
+                              {busySessionId === appointment.id ? 'جارٍ الإرسال…' : 'إشعارني وولي الأمر بالبدء المبكر'}
+                            </button>
+                          )}
+                        {appointment.earlyStart?.status === 'pending' && (
+                          <p className="dashboard-privacy-note">طلب البدء المبكر بانتظار موافقة ولي الأمر.</p>
+                        )}
+                        {appointment.earlyStart?.status === 'accepted' && (
+                          <p className="dashboard-privacy-note">وافق ولي الأمر على البدء المبكر. يمكن بدء الجلسة الآن مع حفظ الموعد في تاريخه الأصلي.</p>
+                        )}
                         {appointment.meetingAvailable && (
                           <AppointmentJoinButton
                             appointment={appointment}

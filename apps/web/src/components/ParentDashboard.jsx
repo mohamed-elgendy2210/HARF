@@ -822,6 +822,30 @@ export default function ParentDashboard({
     }
   };
 
+  const respondEarlyStart = async (appointment, decision) => {
+    if (decision === 'accepted'
+      && !window.confirm('الموافقة تتيح للأخصائي وطفلك بدء الجلسة الآن. هل توافق؟')) return;
+    setBusySpecialistNoShowId(appointment.id);
+    clearError();
+    setNotice('');
+    try {
+      await apiRequest(`/api/v1/appointments/${appointment.id}/early-start/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision })
+      });
+      setNotice(decision === 'accepted'
+        ? 'تمت الموافقة على البدء المبكر؛ يمكن للوالد والأخصائي بدء الجلسة الآن.'
+        : 'تم رفض طلب البدء المبكر وسيبقى الموعد في موعده الأصلي.');
+      const { appointments: history } = await apiRequest('/api/v1/appointments');
+      setAppointments(history);
+    } catch (requestError) {
+      reportError(requestError);
+    } finally {
+      setBusySpecialistNoShowId('');
+    }
+  };
+
   const submitSessionPayment = async (event, appointment) => {
     event.preventDefault();
     if (!paymentReceiptFile) {
@@ -1965,6 +1989,29 @@ export default function ParentDashboard({
                           )}
                           {appointment.sessionSpecialistNoShowAt && (
                             <p className="dashboard-privacy-note">أُبلغ عن عدم حضور الأخصائي: {formatDate(appointment.sessionSpecialistNoShowAt)}</p>
+                          )}
+                          {appointment.earlyStart?.status === 'pending' && (
+                            <div className="dashboard-privacy-note" role="alert">
+                              <strong>طلب البدء المبكر من الأخصائي</strong>
+                              <p>يريد الأخصائي بدء الجلسة الآن قبل موعدها الأصلي.</p>
+                              <div className="dashboard-profile-actions">
+                                <button type="button" className="button button--small button--primary"
+                                  disabled={Boolean(busySpecialistNoShowId)}
+                                  onClick={() => void respondEarlyStart(appointment, 'accepted')}>
+                                  الموافقة والبدء الآن
+                                </button>
+                                <button type="button" className="button button--small button--outline"
+                                  disabled={Boolean(busySpecialistNoShowId)}
+                                  onClick={() => void respondEarlyStart(appointment, 'rejected')}>
+                                  إبقاء الموعد الأصلي
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                          {appointment.earlyStart?.status === 'accepted' && (
+                            <p className="dashboard-privacy-note">
+                              تمت الموافقة على البدء المبكر، ويظل تاريخ الجلسة المحفوظ هو الموعد الأصلي.
+                            </p>
                           )}
                           {!['completed', 'no_show', 'specialist_no_show'].includes(appointment.sessionStatus) && (
                             <>
