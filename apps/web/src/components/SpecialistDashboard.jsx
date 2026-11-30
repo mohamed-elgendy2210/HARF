@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiRequest } from '../lib/api.js';
+import { apiRequest, getApiUrl } from '../lib/api.js';
 import { displayNameOrFallback } from '../lib/displayName.js';
 import { usePolling } from '../lib/usePolling.js';
 import NotificationCenter from './NotificationCenter.jsx';
@@ -46,6 +46,26 @@ const sessionReportFields = [
 function blankSessionReport(report = {}) {
   return Object.fromEntries(sessionReportFields.map(({ key }) => [key, report[key] ?? '']));
 }
+
+function supportedTimeZones() {
+  if (typeof Intl.supportedValuesOf === 'function') {
+    try {
+      return Intl.supportedValuesOf('timeZone');
+    } catch {
+      // Fall through to the commonly used IANA zones below.
+    }
+  }
+  return [
+    'Africa/Cairo', 'Africa/Casablanca', 'Africa/Algiers', 'Africa/Tunis',
+    'Asia/Riyadh', 'Asia/Dubai', 'Asia/Kuwait', 'Asia/Qatar',
+    'Asia/Amman', 'Asia/Beirut', 'Asia/Damascus', 'Asia/Gaza',
+    'Europe/London', 'Europe/Paris', 'Europe/Berlin',
+    'America/New_York', 'America/Chicago', 'America/Los_Angeles',
+    'UTC'
+  ];
+}
+
+const timeZoneOptions = [...new Set(supportedTimeZones())].sort((left, right) => left.localeCompare(right));
 
 function isPublishedSessionReport(report) {
   return report?.status === 'published' || Boolean(report?.createdAt && !report.status);
@@ -445,7 +465,12 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
     <div className="parent-dashboard specialist-dashboard" dir="rtl">
       <aside className={`dashboard-sidebar${mobileMenuOpen ? ' is-mobile-menu-open' : ''}`}>
         <div className="dashboard-sidebar__heading">
-          <span className="dashboard-avatar" aria-hidden="true">✚</span>
+          <span className="dashboard-avatar dashboard-avatar--photo" aria-hidden="true">
+            {user.professionalProfile?.profilePhotoUrl
+              ? <img src={getApiUrl(user.professionalProfile.profilePhotoUrl)}
+                alt="" onError={(event) => { event.currentTarget.hidden = true; }} />
+              : '✚'}
+          </span>
           <div><strong>مساحة الأخصائي</strong><small>{displayNameOrFallback(user.professionalProfile?.displayName, user.email)}</small></div>
           <button type="button" className="dashboard-sidebar__toggle"
             aria-label={mobileMenuOpen ? 'إغلاق قائمة الأخصائي' : 'فتح قائمة الأخصائي'}
@@ -766,8 +791,15 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                   </select>
                 </label>
                 <label>المنطقة الزمنية (IANA)
-                  <input required maxLength={80} value={form.timeZone}
-                    onChange={(event) => setForm((current) => ({ ...current, timeZone: event.target.value }))} />
+                  <select required value={form.timeZone}
+                    onChange={(event) => setForm((current) => ({ ...current, timeZone: event.target.value }))}>
+                    {!timeZoneOptions.includes(form.timeZone) && form.timeZone && (
+                      <option value={form.timeZone}>{form.timeZone}</option>
+                    )}
+                    {timeZoneOptions.map((timeZone) => (
+                      <option key={timeZone} value={timeZone}>{timeZone}</option>
+                    ))}
+                  </select>
                 </label>
               </div>
               <p className="dashboard-privacy-note">مثال: Africa/Cairo. الأوقات المعروضة للأسر تُحوّل إلى منطقتك الزمنية.</p>

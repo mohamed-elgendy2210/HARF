@@ -15,6 +15,8 @@ export default function NotificationBell({ onOpenNotifications }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [markingAll, setMarkingAll] = useState(false);
+  const rootRef = useRef(null);
   const latestNotificationId = useRef(null);
 
   const refresh = useCallback(async (includeRecent = false) => {
@@ -63,6 +65,22 @@ export default function NotificationBell({ onOpenNotifications }) {
   }, [open, pollNotifications, refresh]);
   usePolling(pollNotifications, { intervalMs: 5000 });
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const handlePointerDown = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [open]);
+
   const togglePanel = () => {
     const nextOpen = !open;
     setOpen(nextOpen);
@@ -86,8 +104,24 @@ export default function NotificationBell({ onOpenNotifications }) {
     }
   };
 
+  const markAllRead = async () => {
+    setMarkingAll(true);
+    setError('');
+    try {
+      await apiRequest('/api/v1/notifications/read-all', { method: 'POST' });
+      const now = new Date().toISOString();
+      setNotifications((current) => current.map((item) => ({ ...item, readAt: item.readAt ?? now })));
+      setUnreadCount(0);
+      window.dispatchEvent(new Event('harf:notifications-changed'));
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setMarkingAll(false);
+    }
+  };
+
   return (
-    <div className="notification-bell">
+    <div className="notification-bell" ref={rootRef}>
       <button type="button" className="notification-bell__trigger" aria-label={`الإشعارات${unreadCount ? `، ${unreadCount} غير مقروء` : ''}`}
         aria-expanded={open} aria-haspopup="dialog" onClick={togglePanel}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -99,7 +133,15 @@ export default function NotificationBell({ onOpenNotifications }) {
         <section className="notification-bell__panel" role="dialog" aria-label="الإشعارات">
           <header className="notification-bell__heading">
             <div><strong>الإشعارات</strong><small>{unreadCount ? `${unreadCount} غير مقروء` : 'لا توجد إشعارات غير مقروءة'}</small></div>
-            <button type="button" aria-label="إغلاق الإشعارات" onClick={() => setOpen(false)}>×</button>
+            <div className="notification-bell__heading-actions">
+              {unreadCount > 0 && (
+                <button type="button" className="notification-bell__mark-all"
+                  disabled={markingAll} onClick={() => void markAllRead()}>
+                  {markingAll ? 'جارٍ التعليم…' : 'الكل كمقروء'}
+                </button>
+              )}
+              <button type="button" aria-label="إغلاق الإشعارات" onClick={() => setOpen(false)}>×</button>
+            </div>
           </header>
           {error && <p className="auth-error" role="alert">{error}</p>}
           {loading ? <p className="dashboard-loading" role="status">جارٍ تحميل الإشعارات…</p> : notifications.length ? (

@@ -1828,6 +1828,19 @@ summary:focus-visible {
   width: 74px;
   height: 74px;
   border-radius: 22px;
+}
+
+.dashboard-avatar--photo {
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid #dfe5fa;
+  background: #f5f6ff;
+}
+
+.dashboard-avatar--photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   font-size: 43px;
 }
 
@@ -11995,6 +12008,30 @@ summary:focus-visible {
   font-size: 11px;
 }
 
+.notification-bell__heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notification-bell__mark-all {
+  padding: 5px 8px;
+  border: 1px solid #dfe5fa;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--blue);
+  font: inherit;
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+}
+
+.notification-bell__mark-all:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.notification-bell__heading-actions > button[aria-label='إغلاق الإشعارات'],
 .notification-bell__heading > button {
   display: grid;
   width: 30px;
