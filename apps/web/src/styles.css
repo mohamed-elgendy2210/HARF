@@ -1515,12 +1515,13 @@ summary:focus-visible {
 
 .specialist-weekly-schedule fieldset {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: end;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 8px;
   padding: 11px;
   border: 1px solid #e5eaff;
   border-radius: 13px;
+  background: #fff;
 }
 
 .specialist-weekly-schedule legend {
@@ -1535,6 +1536,62 @@ summary:focus-visible {
   gap: 4px;
   color: var(--muted);
   font-size: 11px;
+}
+
+.specialist-weekly-day-toggle {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px !important;
+  color: var(--blue) !important;
+  cursor: pointer;
+}
+
+.specialist-weekly-day-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--blue);
+}
+
+.specialist-weekly-window {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px;
+}
+
+.specialist-weekly-window small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.specialist-weekly-off {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.specialist-exception-editor {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+
+.specialist-exception-editor > label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
+}
+
+.specialist-exception-editor > .dashboard-checkbox {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  align-self: end;
+  min-height: 42px;
 }
 
 .specialist-weekly-schedule input {
@@ -1674,6 +1731,13 @@ summary:focus-visible {
 @media (max-width: 600px) {
   .specialist-appointment-list {
     grid-template-columns: 1fr;
+  }
+  .specialist-weekly-window,
+  .specialist-exception-editor {
+    grid-template-columns: 1fr;
+  }
+  .specialist-exception-editor > .dashboard-checkbox {
+    min-height: auto;
   }
 }
 

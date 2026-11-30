@@ -47,6 +47,24 @@ function blankSessionReport(report = {}) {
   return Object.fromEntries(sessionReportFields.map(({ key }) => [key, report[key] ?? '']));
 }
 
+function timeAtMinuteOfDay(totalMinutes) {
+  const bounded = Math.max(0, Math.min(1439, totalMinutes));
+  return `${String(Math.floor(bounded / 60)).padStart(2, '0')}:${String(bounded % 60).padStart(2, '0')}`;
+}
+
+function minuteOfTime(value) {
+  const match = /^(\d{2}):(\d{2})$/.exec(value || '');
+  return match ? (Number(match[1]) * 60) + Number(match[2]) : null;
+}
+
+function windowDurationHours(window) {
+  if (!window) return 8;
+  const start = minuteOfTime(window.start);
+  const end = minuteOfTime(window.end);
+  if (start === null || end === null || end <= start) return 8;
+  return (end - start) / 60;
+}
+
 function supportedTimeZones() {
   if (typeof Intl.supportedValuesOf === 'function') {
     try {
@@ -66,6 +84,7 @@ function supportedTimeZones() {
 }
 
 const timeZoneOptions = [...new Set(supportedTimeZones())].sort((left, right) => left.localeCompare(right));
+const availabilityDurationOptions = Array.from({ length: 24 }, (_, index) => (index + 1) * 0.5);
 
 function isPublishedSessionReport(report) {
   return report?.status === 'published' || Boolean(report?.createdAt && !report.status);
@@ -134,7 +153,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
   const [notice, setNotice] = useState('');
   const [exceptionDate, setExceptionDate] = useState('');
   const [exceptionStart, setExceptionStart] = useState('10:00');
-  const [exceptionEnd, setExceptionEnd] = useState('11:00');
+  const [exceptionDurationHours, setExceptionDurationHours] = useState(1);
   const [exceptionUnavailable, setExceptionUnavailable] = useState(false);
   const [profile, setProfile] = useState(user.professionalProfile ?? {});
 
@@ -264,19 +283,18 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
     }
   };
 
-  const updateDayWindow = (dayOfWeek, property, value) => {
-    if (!value) {
+  const setDayAvailability = (dayOfWeek, start, durationHours) => {
+    const startMinutes = minuteOfTime(start);
+    if (startMinutes === null || !Number.isFinite(durationHours) || durationHours < 1) {
       clearDay(dayOfWeek);
       return;
     }
+    const end = timeAtMinuteOfDay(startMinutes + (durationHours * 60));
     setForm((current) => ({
       ...current,
       weeklySchedule: current.weeklySchedule.map((day) => {
         if (day.dayOfWeek !== dayOfWeek) return day;
-        const windows = day.windows.length
-          ? [{ ...day.windows[0], [property]: value }]
-          : [{ start: property === 'start' ? value : '09:00', end: property === 'end' ? value : '17:00' }];
-        return { ...day, windows };
+        return { ...day, windows: [{ start, end }] };
       })
     }));
   };
@@ -291,13 +309,25 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
 
   const addException = () => {
     if (!exceptionDate || (!exceptionUnavailable
-      && (!exceptionStart || !exceptionEnd || exceptionStart >= exceptionEnd))) {
-      setError('اختر تاريخًا صحيحًا وتأكد أن وقت النهاية بعد وقت البداية.');
+      && (!exceptionStart || !Number.isFinite(Number(exceptionDurationHours)) || Number(exceptionDurationHours) < 1))) {
+      setError('اختر تاريخًا صحيحًا وعدد ساعات مناسبًا.');
+      return;
+    }
+    const startMinutes = minuteOfTime(exceptionStart);
+    if (!exceptionUnavailable && startMinutes === null) {
+      setError('اختر وقتًا مخصصًا صحيحًا.');
+      return;
+    }
+    const end = exceptionUnavailable
+      ? ''
+      : timeAtMinuteOfDay(startMinutes + (Number(exceptionDurationHours) * 60));
+    if (!exceptionUnavailable && end <= exceptionStart) {
+      setError('اختر وقتًا مخصصًا صحيحًا.');
       return;
     }
     const exception = {
       date: exceptionDate,
-      windows: exceptionUnavailable ? [] : [{ start: exceptionStart, end: exceptionEnd }]
+      windows: exceptionUnavailable ? [] : [{ start: exceptionStart, end }]
     };
     setForm((current) => ({
       ...current,
@@ -852,24 +882,46 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
 
             <section className="dashboard-section">
               <h3>التوفر الأسبوعي</h3>
-              <p>أدخل وقتًا واحدًا لكل يوم. اترك اليوم بلا وقت إذا كنت غير متاح. تُقسم الفترات إلى مواعيد كل ١٥ دقيقة.</p>
+              <p>اختر الأيام المتاحة، وحدد وقت البداية وعدد ساعات التوفر. تُقسم الساعات تلقائيًا إلى مواعيد حسب مدة الموعد المحددة.</p>
               <div className="specialist-weekly-schedule">
                 {days.map((dayName, dayOfWeek) => {
                   const scheduleDay = form.weeklySchedule.find((item) => item.dayOfWeek === dayOfWeek);
                   const window = scheduleDay?.windows[0];
+                  const durationHours = windowDurationHours(window);
                   return (
                     <fieldset key={dayOfWeek}>
-                      <legend>{dayName}</legend>
-                      <label>من
-                        <input type="time" step="900" value={window?.start ?? ''}
-                          onChange={(event) => updateDayWindow(dayOfWeek, 'start', event.target.value)} />
-                      </label>
-                      <label>إلى
-                        <input type="time" step="900" value={window?.end ?? ''}
-                          onChange={(event) => updateDayWindow(dayOfWeek, 'end', event.target.value)} />
-                      </label>
-                      <button type="button" className="button button--small button--outline"
-                        disabled={!window} onClick={() => clearDay(dayOfWeek)}>إزالة</button>
+                      <legend>
+                        <label className="specialist-weekly-day-toggle">
+                          <input type="checkbox" checked={Boolean(window)}
+                            onChange={(event) => event.target.checked
+                              ? setDayAvailability(dayOfWeek, '09:00', 8)
+                              : clearDay(dayOfWeek)} />
+                          {dayName}
+                        </label>
+                      </legend>
+                      {window ? (
+                        <div className="specialist-weekly-window">
+                          <label>وقت البداية
+                            <select value={window.start}
+                              onChange={(event) => setDayAvailability(dayOfWeek, event.target.value, durationHours)}>
+                              {Array.from({ length: 25 }, (_, index) => timeAtMinuteOfDay(360 + (index * 30))).map((time) => (
+                                <option key={time} value={time}>{time}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>عدد الساعات
+                            <select value={durationHours}
+                              onChange={(event) => setDayAvailability(dayOfWeek, window.start, Number(event.target.value))}>
+                              {availabilityDurationOptions.map((hours) => (
+                                <option key={hours} value={hours}>{hours} {hours === 1 ? 'ساعة' : 'ساعات'}</option>
+                              ))}
+                            </select>
+                          </label>
+                          <small>حتى {window.end}</small>
+                        </div>
+                      ) : (
+                        <p className="specialist-weekly-off">غير متاح في هذا اليوم</p>
+                      )}
                     </fieldset>
                   );
                 })}
@@ -877,9 +929,9 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
             </section>
 
             <section className="dashboard-section">
-              <h3>استثناءات التوفر</h3>
-              <p>يمكن حظر يوم محدد أو استبدال جدوله الأسبوعي بفترة خاصة.</p>
-              <div className="specialist-availability-form__settings">
+              <h3>وقت مخصص أو استثناء</h3>
+              <p>أضف تاريخًا محددًا لفترة عمل إضافية، أو حظرًا ليوم واحد لا يتكرر أسبوعيًا.</p>
+              <div className="specialist-exception-editor">
                 <label>التاريخ
                   <input type="date" value={exceptionDate} onChange={(event) => setExceptionDate(event.target.value)} />
                 </label>
@@ -888,14 +940,25 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                   غير متاح طوال اليوم
                 </label>
                 {!exceptionUnavailable && <>
-                  <label>من
-                    <input type="time" step="900" value={exceptionStart} onChange={(event) => setExceptionStart(event.target.value)} />
+                  <label>وقت البداية
+                    <select value={exceptionStart} onChange={(event) => setExceptionStart(event.target.value)}>
+                      {Array.from({ length: 25 }, (_, index) => timeAtMinuteOfDay(360 + (index * 30))).map((time) => (
+                        <option key={time} value={time}>{time}</option>
+                      ))}
+                    </select>
                   </label>
-                  <label>إلى
-                    <input type="time" step="900" value={exceptionEnd} onChange={(event) => setExceptionEnd(event.target.value)} />
+                  <label>عدد الساعات
+                    <select value={exceptionDurationHours}
+                      onChange={(event) => setExceptionDurationHours(Number(event.target.value))}>
+                      {availabilityDurationOptions.map((hours) => (
+                        <option key={hours} value={hours}>{hours} {hours === 1 ? 'ساعة' : 'ساعات'}</option>
+                      ))}
+                    </select>
                   </label>
                 </>}
-                <button type="button" className="button button--small button--outline" onClick={addException}>إضافة الاستثناء</button>
+                <button type="button" className="button button--small button--primary" onClick={addException}>
+                  إضافة الوقت المخصص
+                </button>
               </div>
               {form.exceptions.length === 0 ? <p className="dashboard-empty-state">لا توجد استثناءات محفوظة.</p> : (
                 <ul className="specialist-exception-list">
