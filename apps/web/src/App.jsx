@@ -64,12 +64,12 @@ const steps = [
 ];
 
 const skills = [
-  { letter: 'ا', title: 'نطق الحروف', description: 'تمييز مرئي بين الحروف التي نلعبها كل يوم.' },
-  { letter: 'م', title: 'مفردات جديدة', description: 'كلمات من حياة الطفل اليومية بالحروف والصور.' },
-  { letter: 'ج', title: 'تكوين الجمل', description: 'ينتقل من الكلمات المفردة لجمل بسيطة.' },
-  { letter: 'ق', title: 'قصص تفاعلية', description: 'قصص قصيرة يشارك فيها الطفل بنفسه.' },
-  { letter: 'س', title: 'استماع وانتباه', description: 'ألعاب تساعد الطفل على التركيز والاستماع.' },
-  { letter: 'ت', title: 'متابعة التقدم', description: 'نرى خطوات الطفل التي أنجزها يومًا بعد يوم.' }
+  { letter: 'ا', title: 'أصوات الحروف', description: 'يتعرّف طفلك على أصوات الحروف ويميّزها من خلال اللعب.' },
+  { letter: 'م', title: 'كلمات من عالمه', description: 'يتعلّم مفردات مألوفة من حياته اليومية باستخدام الصور والأنشطة.' },
+  { letter: 'ج', title: 'بناء الجمل', description: 'يربط الكلمات معًا ويتدرّب على التعبير بجمل بسيطة.' },
+  { letter: 'ق', title: 'حكايات تفاعلية', description: 'يستكشف قصصًا قصيرة ويشارك في أحداثها خطوة بخطوة.' },
+  { letter: 'س', title: 'الاستماع والتركيز', description: 'ألعاب تشجّع طفلك على الإصغاء والانتباه والتفاعل.' },
+  { letter: 'ت', title: 'تقدّم تلاحظه الأسرة', description: 'تابع الأنشطة التي أنجزها طفلك وتعرّف على خطواته مع الوقت.' }
 ];
 
 const questions = [
@@ -433,7 +433,7 @@ function Steps() {
 function Skills() {
   return (
     <section className="section section--soft" id="skills">
-      <SectionHeading title="إيه اللي بنقدمه حرف؟" description="مهارات التخاطب واللغة في مكان واحد" />
+      <SectionHeading title="رحلة اللغة تبدأ باللعب" description="أنشطة تفاعلية ترافق طفلك من أصوات الحروف إلى الكلمات والجمل والقصص." />
       <div className="skill-grid">
         {skills.map((skill, index) => (
           <article className="skill-card" key={skill.title}>
