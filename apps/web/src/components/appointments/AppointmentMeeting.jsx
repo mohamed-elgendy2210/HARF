@@ -61,9 +61,10 @@ export function AppointmentJoinButton({ appointment, viewerRole, onJoin }) {
   const opensAt = new Date(appointment.meetingJoinOpensAt).getTime();
   const closesAt = new Date(appointment.meetingJoinClosesAt).getTime();
   const configured = appointment.meetingAvailable;
+  const earlyStartAccepted = appointment.earlyStart?.status === 'accepted';
   const ended = ['ended', 'cancelled', 'failed'].includes(appointment.meetingStatus)
     || ['completed', 'no_show', 'specialist_no_show'].includes(appointment.sessionStatus);
-  const inWindow = now >= opensAt && now <= closesAt;
+  const inWindow = (earlyStartAccepted || now >= opensAt) && now <= closesAt;
   const canJoin = configured && !ended && inWindow;
   if (!configured) {
     return <p className="appointment-meeting-hint">الجلسة المرئية غير متاحة حاليًا.</p>;

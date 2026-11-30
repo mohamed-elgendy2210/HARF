@@ -531,9 +531,11 @@ export class AppointmentService {
     const earlyMinutes = viewerRole === 'specialist'
       ? this.meetingRules.specialistEarlyJoinMinutes
       : this.meetingRules.parentEarlyJoinMinutes;
-    appointment.meetingJoinOpensAt = new Date(
-      new Date(record.startsAt).getTime() - earlyMinutes * 60 * 1000
-    ).toISOString();
+    appointment.meetingJoinOpensAt = record.earlyStart?.status === 'accepted'
+      ? new Date(record.earlyStart.acceptedAt ?? this.now()).toISOString()
+      : new Date(
+        new Date(record.startsAt).getTime() - earlyMinutes * 60 * 1000
+      ).toISOString();
     appointment.meetingJoinClosesAt = new Date(
       new Date(record.endsAt).getTime() + this.meetingRules.postAppointmentGraceMinutes * 60 * 1000
     ).toISOString();
@@ -715,7 +717,7 @@ export class AppointmentService {
     const owned = await this.repository.findOwnedAppointment(appointmentId, 'specialistUserId', specialistId);
     if (!owned) throw new AppError(404, 'APPOINTMENT_NOT_FOUND', 'The appointment was not found.');
     if (owned.status !== 'accepted'
-      || owned.sessionStatus !== 'not_started'
+      || (owned.sessionStatus ?? 'not_started') !== 'not_started'
       || new Date(owned.startsAt).getTime() <= now.getTime()) {
       throw new AppError(409, 'EARLY_START_NOT_AVAILABLE', 'يمكن إرسال طلب البدء المبكر فقط لجلسة مؤكدة ولم يحن موعدها.');
     }
@@ -744,7 +746,7 @@ export class AppointmentService {
     const owned = await this.repository.findOwnedAppointment(appointmentId, 'parentUserId', idOf(parent));
     if (!owned) throw new AppError(404, 'APPOINTMENT_NOT_FOUND', 'The appointment was not found.');
     if (owned.status !== 'accepted'
-      || owned.sessionStatus !== 'not_started'
+      || (owned.sessionStatus ?? 'not_started') !== 'not_started'
       || owned.earlyStart?.status !== 'pending') {
       throw new AppError(409, 'EARLY_START_REQUEST_NOT_PENDING', 'لا يوجد طلب بدء مبكر بانتظار ردك.');
     }
@@ -1080,8 +1082,7 @@ export class AppointmentService {
     const opensAt = new Date(appointment.startsAt).getTime() - earlyMinutes * 60 * 1000;
     const closesAt = new Date(appointment.endsAt).getTime()
       + this.meetingRules.postAppointmentGraceMinutes * 60 * 1000;
-    if (appointment.earlyStart?.status === 'accepted') return;
-    if (now.getTime() < opensAt) {
+    if (appointment.earlyStart?.status !== 'accepted' && now.getTime() < opensAt) {
       throw new AppError(409, 'MEETING_NOT_OPEN_YET', 'The meeting can be joined shortly before the appointment.');
     }
     if (now.getTime() > closesAt) {

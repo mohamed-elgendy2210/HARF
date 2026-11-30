@@ -615,8 +615,8 @@ function createMemoryRepository() {
         const appointment = appointments.get(String(appointmentId));
         if (!appointment || String(appointment.specialistUserId) !== String(specialistUserId)
           || appointment.status !== 'accepted'
-          || appointment.sessionStatus !== 'not_started'
-          || appointment.startsAt <= now
+          || (appointment.sessionStatus ?? 'not_started') !== 'not_started'
+          || new Date(appointment.startsAt).getTime() <= now.getTime()
           || ['pending', 'accepted'].includes(appointment.earlyStart?.status)) return null;
         appointment.earlyStart = {
           status: 'pending',
@@ -630,7 +630,7 @@ function createMemoryRepository() {
         const appointment = appointments.get(String(appointmentId));
         if (!appointment || String(appointment.parentUserId) !== String(parentUserId)
           || appointment.status !== 'accepted'
-          || appointment.sessionStatus !== 'not_started'
+          || (appointment.sessionStatus ?? 'not_started') !== 'not_started'
           || appointment.earlyStart?.status !== 'pending') return null;
         appointment.earlyStart.status = decision;
         appointment.earlyStart.respondedAt = now;
@@ -2042,21 +2042,44 @@ test('specialist schedules reserve overlapping slots atomically and requests exp
     csrfToken: unrelatedSpecialist.csrfToken
   })).status, 404);
   appointmentNow = new Date(sessionStart.getTime() - 16 * 60 * 1000);
-  const earlySpecialist = await request(`/appointments/${sessionAppointment.id}/video-access`, {
+  const earlyStartRequest = await request(`/appointments/${sessionAppointment.id}/early-start/request`, {
     method: 'POST',
     cookie: specialist.cookie,
     csrfToken: specialist.csrfToken
   });
-  assert.equal(earlySpecialist.status, 409);
-  assert.equal((await earlySpecialist.json()).error.code, 'MEETING_NOT_OPEN_YET');
-  appointmentNow = new Date(sessionStart.getTime() - 11 * 60 * 1000);
-  const earlyParent = await request(`/appointments/${sessionAppointment.id}/video-access`, {
+  const earlyStartRequestPayload = await earlyStartRequest.json();
+  assert.equal(earlyStartRequest.status, 200, JSON.stringify(earlyStartRequestPayload));
+  const pendingEarlyStartRead = await request(`/appointments/${sessionAppointment.id}`, {
+    cookie: appointmentOwner.cookie
+  });
+  assert.equal((await pendingEarlyStartRead.json()).appointment.meetingJoinAvailable, false);
+  const earlyStartAccepted = await request(`/appointments/${sessionAppointment.id}/early-start/respond`, {
     method: 'POST',
     cookie: appointmentOwner.cookie,
-    csrfToken: appointmentOwner.csrfToken
+    csrfToken: appointmentOwner.csrfToken,
+    body: { decision: 'accepted' }
   });
-  assert.equal(earlyParent.status, 409);
-  assert.equal((await earlyParent.json()).error.code, 'MEETING_NOT_OPEN_YET');
+  const earlyStartAppointment = (await earlyStartAccepted.json()).appointment;
+  assert.equal(earlyStartAccepted.status, 200);
+  assert.equal(earlyStartAppointment.earlyStart.status, 'accepted');
+  assert.equal(earlyStartAppointment.meetingJoinAvailable, true);
+  assert.equal(new Date(earlyStartAppointment.startsAt).getTime(), sessionStart.getTime());
+  assert.equal(
+    new Date(earlyStartAppointment.meetingJoinOpensAt).getTime(),
+    new Date(earlyStartAppointment.earlyStart.acceptedAt).getTime()
+  );
+  let earlyRoomName;
+  for (const participant of [appointmentOwner, specialist]) {
+    const earlyVideoAccess = await request(`/appointments/${sessionAppointment.id}/video-access`, {
+      method: 'POST',
+      cookie: participant.cookie,
+      csrfToken: participant.csrfToken
+    });
+    assert.equal(earlyVideoAccess.status, 200);
+    const earlyVideoPayload = await earlyVideoAccess.json();
+    if (earlyRoomName === undefined) earlyRoomName = earlyVideoPayload.access.roomName;
+    assert.equal(earlyVideoPayload.access.roomName, earlyRoomName);
+  }
   appointmentNow = new Date(sessionStart.getTime() - 10 * 60 * 1000);
   const parentRoomAccess = await request(`/appointments/${sessionAppointment.id}/video-access`, {
     method: 'POST',
