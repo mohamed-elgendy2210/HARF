@@ -15353,6 +15353,32 @@ summary:focus-visible {
   }
 }
 
+@media (min-width: 761px) {
+  body {
+    font-size: 16px;
+  }
+
+  body :is(.platform-brand, .family-page, .admin-dashboard, .parent-dashboard, .specialist-dashboard, .game-page)
+    :is(p, li, label, summary, dd, dt, td, th, blockquote):not(.font-size-override) {
+    font-size: max(14px, 1em);
+  }
+
+  body :is(.platform-brand, .family-page, .admin-dashboard, .parent-dashboard, .specialist-dashboard, .game-page)
+    small:not(.font-size-override) {
+    font-size: max(12px, .9em);
+  }
+
+  body :is(.platform-brand, .family-page, .admin-dashboard, .parent-dashboard, .specialist-dashboard, .game-page)
+    :is(button:not([aria-label]), a:not([aria-label]), input:not([type='checkbox']):not([type='radio']), select, textarea):not(.font-size-override) {
+    font-size: max(14px, .9em);
+  }
+
+  body :is(.platform-brand, .family-page, .admin-dashboard, .parent-dashboard, .specialist-dashboard, .game-page)
+    :is(.main-nav a, .site-footer nav a, .button--small, .dashboard-nav__item, .admin-dashboard-nav, .auth-trigger):not(.font-size-override) {
+    font-size: max(14px, .9em);
+  }
+}
+
 
 @media print {
 .dashboard-session-report,
