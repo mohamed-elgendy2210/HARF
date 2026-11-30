@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { apiRequest, setCsrfToken } from '../lib/api.js';
 import BrandLogo from './BrandLogo.jsx';
+import LoadingState from './LoadingState.jsx';
 
 const ParentDashboard = lazy(() => import('./ParentDashboard.jsx'));
 const AdminDashboard = lazy(() => import('./AdminDashboard.jsx'));
@@ -595,10 +596,10 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
         <a className="skip-link" href="#family-main">انتقل إلى محتوى لوحة التحكم</a>
         <main className="family-page__main" id="family-main">
           {!sessionChecked ? (
-            <p className="dashboard-loading" role="status">جارٍ التحقق من جلسة الدخول…</p>
+            <LoadingState compact message="نتأكد من جلستك…" />
           ) : canUseDashboard ? (
             standaloneAdmin ? (
-              <Suspense fallback={<p className="dashboard-loading" role="status">جارٍ تحميل لوحة الإدارة…</p>}>
+              <Suspense fallback={<LoadingState compact message="بنجهز لوحة الإدارة…" />}>
                 <AdminDashboard
                   user={user}
                   onSignOut={signOut}
@@ -610,7 +611,7 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
                 />
               </Suspense>
             ) : standaloneSpecialist ? (
-              <Suspense fallback={<p className="dashboard-loading" role="status">جارٍ تحميل لوحة الأخصائي…</p>}>
+              <Suspense fallback={<LoadingState compact message="بنجهز مساحة الأخصائي…" />}>
                 <SpecialistDashboard
                   user={user}
                   onSignOut={signOut}
@@ -627,7 +628,7 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
                 <h1>لوحة الأسرة</h1>
                 <p>إدارة ملفات أطفالك ومتابعة الأنشطة المسجلة في صفحة مستقلة.</p>
               </div>
-              <Suspense fallback={<p className="dashboard-loading" role="status">جارٍ تحميل لوحة الأسرة…</p>}>
+              <Suspense fallback={<LoadingState compact message="بنجهز مساحة الأسرة…" />}>
                 <ParentDashboard
                   user={user}
                   onBack={returnHome}

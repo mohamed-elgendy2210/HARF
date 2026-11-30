@@ -4,6 +4,7 @@ import AuthPanel from './components/AuthPanel.jsx';
 import { apiRequest, getApiUrl } from './lib/api.js';
 import { usePolling } from './lib/usePolling.js';
 import SpecialistCard from './components/SpecialistCard.jsx';
+import LoadingState from './components/LoadingState.jsx';
 import happyMascot from '../../../Branding/Character/happy.png';
 import listeningMascot from '../../../Branding/Character/listening.png';
 import readingMascot from '../../../Branding/Character/reading.png';
@@ -182,7 +183,7 @@ function TrialGames() {
         title="الألعاب التجريبية للزوار"
         description="جرّبوا أربع ألعاب تعليمية قصيرة مجانًا، دون إنشاء حساب أو حجز موعد."
       />
-      {loading && <p className="directory-message" role="status">جارٍ تحميل الألعاب…</p>}
+      {loading && <LoadingState compact message="بنجهز لك ألعابًا ممتعة…" />}
       {error && (
         <div className="trial-games-error" role="alert">
           <p>تعذر تحميل الألعاب التجريبية الآن.</p>
@@ -250,7 +251,7 @@ function SpecialistsDirectory({ specialistPlaceholderUrl = null }) {
         title="أخصائيون معتمدون"
         description="تعرف على الأخصائيين المعتمدين، وتحقق من المواعيد المتاحة واحجز عند الحاجة. الحجز اختياري."
       />
-      {loadingSpecialists && <p className="directory-message" role="status">جارٍ تحميل الأخصائيين…</p>}
+      {loadingSpecialists && <LoadingState compact message="بنبحث لك عن الأخصائيين…" />}
       {error && <p className="directory-message" role="alert">{error}</p>}
       {specialists.length > 0 && (
         <>
@@ -314,7 +315,7 @@ function SpecialistsPage({ settings }) {
             title="جميع الأخصائيين"
             description="تعرّف على الأخصائيين المعتمدين وخيارات المواعيد. حجز الأخصائي خدمة اختيارية."
           />
-          {loading && <p className="directory-message" role="status">جارٍ تحميل الأخصائيين…</p>}
+          {loading && <LoadingState compact message="بنبحث لك عن الأخصائيين…" />}
           {error && <p className="directory-message" role="alert">{error}</p>}
           {!loading && !error && specialists.length === 0 && (
             <p className="directory-message">لا توجد ملفات أخصائيين معتمدة ومعلنة حاليًا.</p>
@@ -568,7 +569,7 @@ function Testimonials() {
   return (
     <section className="section section--white" id="testimonials">
       <SectionHeading title="آراء أولياء الأمور" description="تجارب حقيقية شاركها أولياء الأمور بعد مراجعتها واعتمادها." />
-      {loading && <p className="dashboard-loading" role="status">جارٍ تحميل الآراء…</p>}
+      {loading && <LoadingState compact message="بنجمع آراء أولياء الأمور…" />}
       {error && <p className="dashboard-empty-state" role="status">{error}</p>}
       {!loading && !error && testimonials.length > 0 && <div className="testimonial-grid">
         {testimonials.map((item) => (
@@ -688,7 +689,7 @@ export default function App() {
     : null;
   if (!platformSettingsLoaded) {
     return <main className="platform-settings-loading" aria-busy="true">
-      <p role="status">جارٍ تجهيز المنصة…</p>
+      <LoadingState message="بنجهز عالم حرف لك…" />
     </main>;
   }
   if (portalRoute === '/dashboard') return <div className="platform-brand" style={brandStyle}>{platformWarning}<AuthPanel standaloneDashboard logoUrl={platformSettings.logoUrl} /></div>;
@@ -697,7 +698,7 @@ export default function App() {
   if (portalRoute === '/specialists') return <div className="platform-brand" style={brandStyle}>{platformWarning}<SpecialistsPage settings={platformSettings} /></div>;
   if (portalRoute === '/games' || portalRoute.startsWith('/games/')) {
     return (
-      <Suspense fallback={<main className="game-page"><p className="dashboard-loading" role="status">جارٍ تجهيز الألعاب…</p></main>}>
+      <Suspense fallback={<main className="game-page"><LoadingState message="بنجهز مكان اللعب…" /></main>}>
         <GamesPage settings={platformSettings} />
       </Suspense>
     );

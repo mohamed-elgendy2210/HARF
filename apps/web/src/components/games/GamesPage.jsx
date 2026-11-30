@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AuthPanel from '../AuthPanel.jsx';
 import BrandLogo from '../BrandLogo.jsx';
+import LoadingState from '../LoadingState.jsx';
 import { apiRequest, getApiUrl, setCsrfToken } from '../../lib/api.js';
 import {
   GameAnswerOptions,
@@ -143,7 +144,7 @@ function GameCatalog({ settings }) {
             ? 'اكتشف المحطات، واجتز التحديات، واجمع النجوم في رحلتك التعليمية.'
             : 'أنشطة قصيرة للتدرب على أصوات الحروف والكلمات. النتائج تعليمية وليست تشخيصًا.'}</p>
         </header>
-        {loading && <p className="dashboard-loading" role="status">جارٍ تحميل الألعاب…</p>}
+        {loading && <LoadingState compact message="بنجهز الألعاب لك…" />}
         {error && (
           <div className="game-error" role="alert">
             <p>{error}</p>
@@ -662,7 +663,7 @@ function GamePlay({ gameId }) {
             {muted ? 'تشغيل الصوت' : 'كتم الصوت'}
           </button>
         </div>
-        {loading && <p className="dashboard-loading" role="status">جارٍ تجهيز اللعبة…</p>}
+        {loading && <LoadingState message="بنجهز تحدي اليوم…" />}
         {!loading && error && !game && (
           <section className="game-message-card" role="alert">
             <h1>تعذر فتح اللعبة</h1>
