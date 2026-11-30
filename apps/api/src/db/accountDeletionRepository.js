@@ -20,9 +20,14 @@ import { SpecialistAvailability } from '../models/SpecialistAvailability.js';
 import { Subscription } from '../models/Subscription.js';
 import { Testimonial } from '../models/Testimonial.js';
 import { User } from '../models/User.js';
+import { DeletedAccount } from '../models/DeletedAccount.js';
 import { AppError } from '../middleware/errors.js';
 
 const PRIVATE_FILE_ID = /^[a-f\d-]{36}$/i;
+
+function normalizeDeletedEmail(email) {
+  return typeof email === 'string' ? email.trim().toLowerCase() : '';
+}
 
 function receiptFiles(receipt) {
   return typeof receipt?.storageName === 'string' && PRIVATE_FILE_ID.test(receipt.storageName)
@@ -185,6 +190,18 @@ export function createAccountDeletionRepository() {
           if (deletion.deletedCount !== 1) {
             throw new AppError(409, 'ACCOUNT_DELETION_FAILED', 'تعذر حذف الحساب. حاول مرة أخرى.');
           }
+          await DeletedAccount.updateOne(
+            { email: normalizeDeletedEmail(target.email) },
+            {
+              $set: {
+                email: normalizeDeletedEmail(target.email),
+                googleSubject: target.googleSubject ?? null,
+                role: target.role,
+                deletedAt: now
+              }
+            },
+            { upsert: true, runValidators: true, session }
+          );
         });
       } finally {
         await session.endSession();

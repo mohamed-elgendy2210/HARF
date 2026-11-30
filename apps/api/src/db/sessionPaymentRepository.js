@@ -5,6 +5,17 @@ import { User } from '../models/User.js';
 
 export async function ensureSessionPaymentIndexes() {
   await SessionPaymentSettings.createIndexes();
+  await SessionPaymentSettings.updateOne(
+    { key: 'sessions' },
+    {
+      $setOnInsert: {
+        key: 'sessions',
+        enabled: true,
+        paymentDeadlineHours: 24
+      }
+    },
+    { upsert: true }
+  );
 }
 
 export function createSessionPaymentRepository() {

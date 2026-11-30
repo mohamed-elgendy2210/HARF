@@ -56,6 +56,12 @@ function blankSchedule() {
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo',
     price: '',
     appointmentDurationMinutes: 30,
+    vodafoneCashEnabled: false,
+    vodafoneCashRecipient: '',
+    vodafoneCashInstructions: '',
+    instaPayEnabled: false,
+    instaPayRecipient: '',
+    instaPayInstructions: '',
     weeklySchedule: days.map((_, dayOfWeek) => ({ dayOfWeek, windows: [] })),
     exceptions: []
   };
@@ -131,6 +137,12 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
           timeZone: availability.timeZone,
           price: (availability.appointmentPriceMinor / 100).toFixed(2),
           appointmentDurationMinutes: availability.appointmentDurationMinutes,
+          vodafoneCashEnabled: availability.vodafoneCash?.enabled ?? false,
+          vodafoneCashRecipient: availability.vodafoneCash?.recipient ?? '',
+          vodafoneCashInstructions: availability.vodafoneCash?.instructions ?? '',
+          instaPayEnabled: availability.instaPay?.enabled ?? false,
+          instaPayRecipient: availability.instaPay?.recipient ?? '',
+          instaPayInstructions: availability.instaPay?.instructions ?? '',
           weeklySchedule: availability.weeklySchedule,
           exceptions: availability.exceptions
         });
@@ -209,6 +221,16 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
           appointmentPriceMinor: Math.round(Number(form.price) * 100),
           appointmentCurrency: 'EGP',
           appointmentDurationMinutes: Number(form.appointmentDurationMinutes),
+          vodafoneCash: {
+            enabled: Boolean(form.vodafoneCashEnabled),
+            recipient: form.vodafoneCashRecipient.trim(),
+            instructions: form.vodafoneCashInstructions.trim()
+          },
+          instaPay: {
+            enabled: Boolean(form.instaPayEnabled),
+            recipient: form.instaPayRecipient.trim(),
+            instructions: form.instaPayInstructions.trim()
+          },
           weeklySchedule: form.weeklySchedule,
           exceptions: form.exceptions
         })
@@ -732,6 +754,51 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                 </label>
               </div>
               <p className="dashboard-privacy-note">مثال: Africa/Cairo. الأوقات المعروضة للأسر تُحوّل إلى منطقتك الزمنية.</p>
+            </section>
+
+            <section className="dashboard-section">
+              <h3>طرق دفع الجلسات</h3>
+              <p>أدخل بيانات التحويل التي ستظهر لولي الأمر عند تأكيد الموعد.</p>
+              <div className="specialist-payment-methods">
+                <fieldset>
+                  <legend>
+                    <label>
+                      <input type="checkbox" checked={Boolean(form.vodafoneCashEnabled)}
+                        onChange={(event) => setForm((current) => ({ ...current, vodafoneCashEnabled: event.target.checked }))} />
+                      Vodafone Cash
+                    </label>
+                  </legend>
+                  <label>رقم الاستلام
+                    <input dir="ltr" maxLength={120} value={form.vodafoneCashRecipient}
+                      disabled={!form.vodafoneCashEnabled}
+                      onChange={(event) => setForm((current) => ({ ...current, vodafoneCashRecipient: event.target.value }))} />
+                  </label>
+                  <label>تعليمات التحويل
+                    <textarea maxLength={500} value={form.vodafoneCashInstructions}
+                      disabled={!form.vodafoneCashEnabled}
+                      onChange={(event) => setForm((current) => ({ ...current, vodafoneCashInstructions: event.target.value }))} />
+                  </label>
+                </fieldset>
+                <fieldset>
+                  <legend>
+                    <label>
+                      <input type="checkbox" checked={Boolean(form.instaPayEnabled)}
+                        onChange={(event) => setForm((current) => ({ ...current, instaPayEnabled: event.target.checked }))} />
+                      InstaPay
+                    </label>
+                  </legend>
+                  <label>رقم أو عنوان الحساب
+                    <input dir="ltr" maxLength={120} value={form.instaPayRecipient}
+                      disabled={!form.instaPayEnabled}
+                      onChange={(event) => setForm((current) => ({ ...current, instaPayRecipient: event.target.value }))} />
+                  </label>
+                  <label>تعليمات التحويل
+                    <textarea maxLength={500} value={form.instaPayInstructions}
+                      disabled={!form.instaPayEnabled}
+                      onChange={(event) => setForm((current) => ({ ...current, instaPayInstructions: event.target.value }))} />
+                  </label>
+                </fieldset>
+              </div>
             </section>
 
             <section className="dashboard-section">

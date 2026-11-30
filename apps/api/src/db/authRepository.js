@@ -2,6 +2,7 @@ import { AuditEvent } from '../models/AuditEvent.js';
 import { AuthToken } from '../models/AuthToken.js';
 import { Session } from '../models/Session.js';
 import { User } from '../models/User.js';
+import { DeletedAccount } from '../models/DeletedAccount.js';
 
 export const PUBLIC_SPECIALIST_PROJECTION = [
   'role',
@@ -23,6 +24,7 @@ export async function ensureAuthIndexes() {
     User.createIndexes(),
     Session.createIndexes(),
     AuthToken.createIndexes(),
+    DeletedAccount.createIndexes(),
     AuditEvent.createIndexes()
   ]);
   const indexes = await User.collection.indexes();
@@ -33,6 +35,12 @@ export async function ensureAuthIndexes() {
 
 export function createAuthRepository() {
   return {
+    findDeletedAccountByEmail(email) {
+      return DeletedAccount.findOne({ email }).lean();
+    },
+    findDeletedAccountByGoogleSubject(googleSubject) {
+      return DeletedAccount.findOne({ googleSubject }).lean();
+    },
     createUser(data) {
       return User.create(data);
     },

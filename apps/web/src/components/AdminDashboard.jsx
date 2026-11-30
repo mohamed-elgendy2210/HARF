@@ -120,14 +120,15 @@ function priceToMinorUnits(value) {
 
 export default function AdminDashboard({ user, onSignOut, onReauthenticate, onProfileUpdated }) {
   const permissions = user.permissions ?? [];
+  const isSuperAdmin = user.adminRole?.key === 'super-admin';
   const hasPermission = (permission) => permissions.includes(permission);
-  const visibleViews = useMemo(() => views.filter((item) => (
-    item.id === 'profile'
-    || item.id === 'notifications'
-    || (viewAllPermissions[item.id]
+  const visibleViews = useMemo(() => views.filter((item) => {
+    if (item.id === 'profile' || item.id === 'notifications') return true;
+    if (item.id === 'administrators') return isSuperAdmin;
+    return viewAllPermissions[item.id]
       ? viewAllPermissions[item.id].every((permission) => hasPermission(permission))
-      : (viewPermissions[item.id] ?? []).some((permission) => hasPermission(permission)))
-  )), [permissions]);
+      : (viewPermissions[item.id] ?? []).some((permission) => hasPermission(permission));
+  }), [permissions, isSuperAdmin]);
   const [accounts, setAccounts] = useState([]);
   const [administrators, setAdministrators] = useState([]);
   const [administratorEmail, setAdministratorEmail] = useState('');
@@ -801,7 +802,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                 <p>أضف حساب مسؤول مستقلًا أو أزل حسابًا آخر. لا يمكن حذف حسابك الحالي أو آخر مسؤول.</p>
               </div>
             </div>
-            {hasPermission('users.create') && <form className="admin-administrator-form" onSubmit={createAdministrator}>
+            {isSuperAdmin && hasPermission('users.create') && <form className="admin-administrator-form" onSubmit={createAdministrator}>
               <h3>إضافة مسؤول</h3>
               <label>البريد الإلكتروني
                 <input type="email" autoComplete="email" required maxLength={254}
@@ -832,7 +833,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                           {administrator.emailVerified ? ' · البريد مفعّل' : ' · البريد غير مفعّل'}</small>
                       </div>
                       {String(administrator.id) === String(user.id) ? <span className="admin-path-status admin-path-status--published">أنت</span>
-                        : !hasPermission('users.delete') ? null
+                        : !isSuperAdmin || !hasPermission('users.delete') ? null
                         : <button type="button" className="button button--small button--outline"
                           disabled={Boolean(busyAccountId) || administrators.length <= 1}
                           onClick={() => void deleteAdministrator(administrator)}>حذف المسؤول</button>}

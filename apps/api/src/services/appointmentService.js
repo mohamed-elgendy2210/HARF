@@ -42,6 +42,8 @@ function serializeAvailability(record) {
     appointmentPriceMinor: record.appointmentPriceMinor,
     appointmentCurrency: record.appointmentCurrency,
     appointmentDurationMinutes: record.appointmentDurationMinutes,
+    vodafoneCash: record.vodafoneCash ?? { enabled: false, recipient: '', instructions: '' },
+    instaPay: record.instaPay ?? { enabled: false, recipient: '', instructions: '' },
     weeklySchedule: record.weeklySchedule,
     exceptions: record.exceptions,
     updatedAt: record.updatedAt
@@ -551,21 +553,65 @@ export class AppointmentService {
     await this.repository.expirePending(now, specialistId);
     let payment = null;
     let nextStatus = decision;
-    if (decision === 'accepted' && (this.sessionPaymentRepository || this.paymentRepository)) {
-      if (!this.sessionPaymentRepository || !this.paymentRepository) {
-        throw new AppError(503, 'SESSION_PAYMENT_NOT_CONFIGURED', 'إعدادات دفع الجلسات غير مكتملة. تواصل مع الإدارة.');
+    if (decision === 'accepted') {
+      const specialistAvailability = await this.repository.findAvailability(specialistId);
+      const sessionSettings = this.sessionPaymentRepository
+        ? await this.sessionPaymentRepository.getSettings()
+        : null;
+      const receivingSettings = this.paymentRepository
+        ? await this.paymentRepository.getSettings()
+        : null;
+      const specialistMethods = {};
+      if (specialistAvailability?.vodafoneCash?.enabled
+        && specialistAvailability.vodafoneCash.recipient) {
+        specialistMethods.vodafone_cash = {
+          label: 'Vodafone Cash',
+          recipient: specialistAvailability.vodafoneCash.recipient,
+          instructions: specialistAvailability.vodafoneCash.instructions
+        };
       }
-      const sessionSettings = await this.sessionPaymentRepository.getSettings();
-      const receivingSettings = await this.paymentRepository.getSettings();
-      if (!sessionSettings?.enabled
-        || ![receivingSettings?.vodafoneCash?.enabled, receivingSettings?.instaPay?.enabled].some(Boolean)) {
-        throw new AppError(409, 'SESSION_PAYMENT_NOT_CONFIGURED', 'لم يتم تفعيل مدفوعات الجلسات أو طرق الاستلام بعد.');
+      if (specialistAvailability?.instaPay?.enabled
+        && specialistAvailability.instaPay.recipient) {
+        specialistMethods.instapay = {
+          label: 'InstaPay',
+          recipient: specialistAvailability.instaPay.recipient,
+          instructions: specialistAvailability.instaPay.instructions
+        };
       }
+      const methods = Object.keys(specialistMethods).length
+        ? specialistMethods
+        : {};
+      if (!Object.keys(methods).length) {
+        if (receivingSettings?.vodafoneCash?.enabled && receivingSettings.vodafoneCash.recipient) {
+          methods.vodafone_cash = {
+            label: 'Vodafone Cash',
+            recipient: receivingSettings.vodafoneCash.recipient,
+            instructions: receivingSettings.vodafoneCash.instructions
+          };
+        }
+        if (receivingSettings?.instaPay?.enabled && receivingSettings.instaPay.recipient) {
+          methods.instapay = {
+            label: 'InstaPay',
+            recipient: receivingSettings.instaPay.recipient,
+            instructions: receivingSettings.instaPay.instructions
+          };
+        }
+      }
+      const paymentEnabled = sessionSettings?.enabled !== false;
       const ownedAppointment = await this.repository.findOwnedAppointment(
         appointmentId,
         'specialistUserId',
         specialistId
       );
+      if (ownedAppointment && ['accepted', 'awaiting_payment', 'payment_under_review'].includes(ownedAppointment.status)
+        && decision === 'accepted') {
+        if (new Date(ownedAppointment.startsAt).getTime() <= now.getTime()) {
+          return this.serializeForViewer(ownedAppointment, 'specialist');
+        }
+        const ensured = await this.ensureMeeting(ownedAppointment, specialistId, { allowPast: false });
+        if (ensured.created) await this.notifyMeetingReady(ensured.appointment);
+        return this.serializeForViewer(ensured.appointment, 'specialist');
+      }
       if (!ownedAppointment || ownedAppointment.status !== 'pending') {
         throw new AppError(409, 'APPOINTMENT_ALREADY_DECIDED', 'طلب الموعد لم يعد بانتظار قرار الأخصائي.');
       }
@@ -573,35 +619,25 @@ export class AppointmentService {
         || ownedAppointment.currency !== 'EGP') {
         throw new AppError(409, 'INVALID_SESSION_PRICE', 'تعذر تحديد سعر صالح لهذه الجلسة. تواصل مع الإدارة.');
       }
-      const deadline = new Date(Math.min(
-        now.getTime() + sessionSettings.paymentDeadlineHours * 60 * 60 * 1000,
+      if (!paymentEnabled || !Object.keys(methods).length) {
+        nextStatus = 'accepted';
+        payment = null;
+      } else {
+        const deadline = new Date(Math.min(
+        now.getTime() + (sessionSettings?.paymentDeadlineHours ?? 24) * 60 * 60 * 1000,
         new Date(ownedAppointment.startsAt).getTime()
-      ));
-      if (deadline <= now) throw new AppError(409, 'PAYMENT_DEADLINE_PASSED', 'انتهى موعد الدفع لهذه الجلسة.');
-      const methods = {};
-      if (receivingSettings.vodafoneCash.enabled) {
-        methods.vodafone_cash = {
-          label: 'Vodafone Cash',
-          recipient: receivingSettings.vodafoneCash.recipient,
-          instructions: receivingSettings.vodafoneCash.instructions
+        ));
+        if (deadline <= now) throw new AppError(409, 'PAYMENT_DEADLINE_PASSED', 'انتهى موعد الدفع لهذه الجلسة.');
+        nextStatus = 'awaiting_payment';
+        payment = {
+          status: 'awaiting_payment',
+          amountMinor: ownedAppointment.amountMinor,
+          currency: ownedAppointment.currency,
+          deadline,
+          methods,
+          history: []
         };
       }
-      if (receivingSettings.instaPay.enabled) {
-        methods.instapay = {
-          label: 'InstaPay',
-          recipient: receivingSettings.instaPay.recipient,
-          instructions: receivingSettings.instaPay.instructions
-        };
-      }
-      nextStatus = 'awaiting_payment';
-      payment = {
-        status: 'awaiting_payment',
-        amountMinor: ownedAppointment.amountMinor,
-        currency: ownedAppointment.currency,
-        deadline,
-        methods,
-        history: []
-      };
     }
     const updated = await this.repository.decideAppointment(
       appointmentId,

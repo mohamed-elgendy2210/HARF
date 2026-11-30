@@ -1,6 +1,11 @@
 import { z } from 'zod';
 
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
+const paymentMethodSchema = z.object({
+  enabled: z.boolean(),
+  recipient: z.string().trim().max(120).default(''),
+  instructions: z.string().trim().max(500).default('')
+}).strict();
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):(?:00|15|30|45)$/);
 const scheduleWindow = z.object({
   start: clockTime,
@@ -36,6 +41,8 @@ export const specialistAvailabilitySchema = z.object({
   appointmentPriceMinor: z.number().int().min(100).max(100000000),
   appointmentCurrency: z.literal('EGP'),
   appointmentDurationMinutes: z.number().int().min(15).max(240).multipleOf(15),
+  vodafoneCash: paymentMethodSchema.optional(),
+  instaPay: paymentMethodSchema.optional(),
   weeklySchedule: z.array(weeklyDay).length(7).refine(
     (days) => new Set(days.map(({ dayOfWeek }) => dayOfWeek)).size === 7,
     'Provide exactly one weekly schedule for each day.'

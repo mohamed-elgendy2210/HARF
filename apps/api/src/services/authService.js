@@ -187,6 +187,9 @@ export class AuthService {
     }
     this.assertEmailDeliveryConfigured();
     const normalizedEmail = normalizeEmail(email);
+    if (await this.repository.findDeletedAccountByEmail?.(normalizedEmail)) {
+      throw new AppError(409, 'ACCOUNT_DELETED', 'تم حذف هذا الحساب نهائيًا ولا يمكن إعادة تسجيله.');
+    }
     const passwordHash = await hashPassword(password);
     const storedDocuments = role === 'specialist'
       ? await this.specialistDocumentService.storeRequired(files)
@@ -264,6 +267,9 @@ export class AuthService {
 
   async login({ email, password, existingSessionToken }) {
     const normalizedEmail = normalizeEmail(email);
+    if (await this.repository.findDeletedAccountByEmail?.(normalizedEmail)) {
+      throw new AppError(401, 'ACCOUNT_DELETED', 'تم حذف هذا الحساب نهائيًا ولا يمكن تسجيل الدخول إليه.');
+    }
     const user = await this.repository.findUserByEmail(normalizedEmail, true);
     const passwordValid = await verifyPassword(password, user?.passwordHash);
     if (!user || !passwordValid || user.accountStatus !== 'active') {
@@ -313,6 +319,10 @@ export class AuthService {
     }
 
     const email = normalizeEmail(identity.email);
+    if (await this.repository.findDeletedAccountByEmail?.(email)
+      || await this.repository.findDeletedAccountByGoogleSubject?.(identity.sub)) {
+      throw new AppError(403, 'ACCOUNT_DELETED', 'تم حذف هذا الحساب نهائيًا ولا يمكن إعادة استخدامه.');
+    }
     const now = this.now();
     let user = await this.repository.findUserByGoogleSubject(identity.sub);
     let isNewAccount = false;
@@ -745,6 +755,10 @@ export class AuthService {
   }
 
   async createAdministrator(actor, { email, password }, adminRole) {
+    const actorRole = actor.adminRoleId?.key;
+    if (actor.role !== 'admin' || actorRole !== 'super-admin') {
+      throw new AppError(403, 'FORBIDDEN', 'فقط مسؤول النظام الأعلى يمكنه إنشاء حسابات إدارية.');
+    }
     const normalizedEmail = normalizeEmail(email);
     if (await this.repository.countExistingEmail(normalizedEmail)) {
       throw new AppError(409, 'EMAIL_ALREADY_REGISTERED', 'هذا البريد الإلكتروني مرتبط بحساب موجود.');
@@ -776,6 +790,9 @@ export class AuthService {
 
   async deleteAdministrator(actor, targetUserId) {
     const actorId = String(actor._id ?? actor.id);
+    if (actor.role !== 'admin' || actor.adminRoleId?.key !== 'super-admin') {
+      throw new AppError(403, 'FORBIDDEN', 'فقط مسؤول النظام الأعلى يمكنه حذف الحسابات الإدارية.');
+    }
     if (actorId === String(targetUserId)) {
       throw new AppError(400, 'SELF_DELETION_NOT_ALLOWED', 'لا يمكنك حذف حساب المسؤول الذي تستخدمه حاليًا.');
     }

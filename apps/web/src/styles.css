@@ -1471,6 +1471,7 @@ summary:focus-visible {
 
 .specialist-availability-form input,
 .specialist-availability-form select,
+.specialist-availability-form textarea,
 .specialist-profile-form input,
 .specialist-profile-form textarea {
   min-width: 0;
@@ -1480,6 +1481,30 @@ summary:focus-visible {
   color: var(--ink);
   background: #fff;
   font: inherit;
+}
+
+.specialist-payment-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.specialist-payment-methods fieldset {
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dfe5fa;
+  border-radius: 12px;
+}
+
+.specialist-payment-methods fieldset legend label,
+.specialist-payment-methods fieldset > label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: var(--font-weight-bold);
 }
 
 .specialist-weekly-schedule {
@@ -11069,6 +11094,7 @@ summary:focus-visible {
 
   .specialist-availability-form__settings,
   .specialist-weekly-schedule,
+  .specialist-payment-methods,
   .specialist-weekly-schedule fieldset,
   .specialist-appointment-card {
     grid-template-columns: minmax(0, 1fr);
@@ -11421,6 +11447,7 @@ summary:focus-visible {
 .admin-session-payments__settings,
 .admin-session-payment-card {
   display: grid;
+  align-self: start;
   gap: 12px;
   padding: 14px;
   border: 1px solid #e5eaff;
@@ -11708,6 +11735,7 @@ summary:focus-visible {
 .admin-session-payments__list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 14px;
 }
 
