@@ -15,6 +15,7 @@ export default function SpatialGameActivity({
   submissionId,
   muted,
   isTrial,
+  accessMode = 'path',
   onCompanionState,
   onStepComplete,
   onComplete
@@ -81,6 +82,7 @@ export default function SpatialGameActivity({
       questionIndex: stepIndex,
       gameVersion: game.version,
       ...(isTrial ? {} : { childId, submissionId }),
+      ...(accessMode === 'all' && !isTrial ? { accessMode: 'all' } : {}),
       ...(position ? { position } : {})
     };
     return apiRequest(`/api/v1/games/${encodeURIComponent(gameId)}/answer`, {

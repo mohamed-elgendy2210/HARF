@@ -832,7 +832,7 @@ export class LearningPathService {
     }
   }
 
-  async assertActivityPlayable(parentUserId, childId, gameId) {
+  async assertActivityPlayable(parentUserId, childId, gameId, { allowUnassigned = false } = {}) {
     const child = await this.childService.getOwnedChild(parentUserId, childId);
     if (child.status !== 'active') {
       throw new AppError(409, 'CHILD_PROFILE_ARCHIVED', 'أعد تفعيل ملف الطفل قبل بدء النشاط.');
@@ -841,6 +841,7 @@ export class LearningPathService {
     if (!consents.some((consent) => consent.consentType === 'learning_data' && consent.granted)) {
       throw new AppError(403, 'LEARNING_CONSENT_REQUIRED', 'يلزم تفعيل موافقة حفظ أنشطة التعلّم قبل الوصول إلى هذا النشاط.');
     }
+    if (allowUnassigned) return;
     if (typeof this.repository.listChildAssignments !== 'function') {
       const path = serializePath(await this.repository.getPath());
       const activity = path.activities.find((item) => item.gameId === gameId);

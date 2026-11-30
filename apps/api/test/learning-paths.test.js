@@ -91,6 +91,27 @@ test('recommendations are server-derived from a published questionnaire and excl
   assert.match(result.note, /ليست تشخيصًا/);
 });
 
+test('all-games access still requires an owned active child and learning consent', async () => {
+  const service = createService();
+  let consentGranted = true;
+  service.childService.listConsents = async () => [{
+    consentType: 'learning_data',
+    granted: consentGranted
+  }];
+
+  await service.assertActivityPlayable('parent-id', 'child-id', 'published-game', {
+    allowUnassigned: true
+  });
+
+  consentGranted = false;
+  await assert.rejects(
+    service.assertActivityPlayable('parent-id', 'child-id', 'published-game', {
+      allowUnassigned: true
+    }),
+    { code: 'LEARNING_CONSENT_REQUIRED' }
+  );
+});
+
 test('recommendation preview rejects stale versions and unrecognized option IDs', async () => {
   const service = createService();
   const baseInput = {

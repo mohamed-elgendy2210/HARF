@@ -58,6 +58,7 @@ export function createGamesRouter({
                       return;
                     }
                     const childId = request.validatedQuery?.childId ?? request.body?.childId;
+                    const accessMode = request.validatedQuery?.accessMode ?? request.body?.accessMode ?? 'path';
                     if (request.path.endsWith('/answer') && !childId) {
                       next(new AppError(400, 'LEARNING_CHILD_REQUIRED', 'اختر ملف الطفل قبل متابعة هذا النشاط.'));
                       return;
@@ -69,10 +70,11 @@ export function createGamesRouter({
                         ? learningPathService.assertActivityPlayable(
                           request.authenticated.user._id,
                           childId,
-                          game.id
+                          game.id,
+                          { allowUnassigned: accessMode === 'all' }
                         )
                         : Promise.resolve(),
-                      childId
+                      childId && accessMode !== 'all'
                         ? gamificationService?.assertActivityPlayable(
                           request.authenticated.user._id,
                           childId,

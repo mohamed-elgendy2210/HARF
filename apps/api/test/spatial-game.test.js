@@ -225,6 +225,8 @@ test('server scores spatial progress from validated placement receipts, not clie
     async createAttempt(data) { attempts.set(data.submissionId, data); return data; },
     async deleteAnswerReceipts() {}
   };
+  const activityAccessOptions = [];
+  let gamificationGateCalls = 0;
   const content = { template: 'spatial-relationships', questions: [], spatial };
   const service = new GameService({
     repository,
@@ -238,13 +240,20 @@ test('server scores spatial progress from validated placement receipts, not clie
     },
     learningPathService: {
       async assertActivityConfigured() {},
-      async assertActivityPlayable() {}
+      async assertActivityPlayable(parentId, selectedChildId, gameId, options) {
+        activityAccessOptions.push(options);
+      }
+    },
+    gamificationService: {
+      async assertActivityPlayable() { gamificationGateCalls += 1; },
+      async processCompletedAttempt() { return null; }
     },
     subscriptionService: { async requireActive() {} },
     now: () => now
   });
   const interaction = {
     gameVersion: '3',
+    accessMode: 'all',
     questionIndex: 0,
     parentUserId,
     childId,
@@ -268,8 +277,11 @@ test('server scores spatial progress from validated placement receipts, not clie
     childId,
     submissionId,
     gameVersion: '3',
+    accessMode: 'all',
     durationSeconds: 1
   });
+  assert.deepEqual(activityAccessOptions, [{ allowUnassigned: true }]);
+  assert.equal(gamificationGateCalls, 0);
   assert.equal(attempt.correctCount, 1);
   assert.equal(attempt.totalQuestions, 1);
   assert.equal(attempt.spatialProgress.incorrectAttempts, 1);

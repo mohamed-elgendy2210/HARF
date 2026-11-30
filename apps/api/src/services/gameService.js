@@ -185,8 +185,12 @@ export class GameService {
     if (!learningConsent?.granted) {
       throw new AppError(403, 'LEARNING_CONSENT_REQUIRED', 'The parent must enable learning-data consent before this activity can be saved.');
     }
-    await this.learningPathService?.assertActivityPlayable(parentUserId, input.childId, gameId);
-    await this.gamificationService?.assertActivityPlayable(parentUserId, input.childId, gameId);
+    await this.learningPathService?.assertActivityPlayable(parentUserId, input.childId, gameId, {
+      allowUnassigned: input.accessMode === 'all'
+    });
+    if (input.accessMode !== 'all') {
+      await this.gamificationService?.assertActivityPlayable(parentUserId, input.childId, gameId);
+    }
 
     if (!input.submissionId) {
       throw new AppError(400, 'GAME_SESSION_REQUIRED', 'ابدأ جلسة جديدة وأكمل النشاط قبل حفظ النتيجة.');

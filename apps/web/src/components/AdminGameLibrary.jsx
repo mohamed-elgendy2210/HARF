@@ -21,6 +21,7 @@ const assetKinds = [
   ['animation', 'رسوم متحركة'],
   ['video', 'فيديو']
 ];
+const OTHER_CATEGORY = '__other__';
 
 const companionAnimals = [
   ['🐢', 'سلحفاة'],
@@ -119,31 +120,6 @@ function AdminAssetPreview({ asset }) {
   return <span aria-label="ملف رسوم متحركة JSON">JSON</span>;
 }
 
-function questionText(content) {
-  return content.questions.map((question) => [
-    question.prompt,
-    ...question.options,
-    question.correctAnswerIndex
-  ].join(' | ')).join('\n');
-}
-
-function parseQuestionText(value) {
-  const rows = value.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (!rows.length || rows.length > 20) throw new Error('أدخل سؤالًا واحدًا على الأقل وبحد أقصى 20 سؤالًا.');
-  return rows.map((row) => {
-    const [prompt, ...parts] = row.split('|').map((part) => part.trim());
-    const correctAnswerIndex = Number(parts.pop());
-    if (!prompt || parts.length < 2 || parts.length > 6
-      || !Number.isInteger(correctAnswerIndex)
-      || correctAnswerIndex < 0
-      || correctAnswerIndex >= parts.length
-      || parts.some((part) => !part)) {
-      throw new Error('صيغة السؤال: نص السؤال | خيار ١ | خيار ٢ | رقم الإجابة الصحيحة، ويبدأ ترقيم الخيارات من صفر.');
-    }
-    return { prompt, options: parts, correctAnswerIndex };
-  });
-}
-
 function contentPayload(content, questions) {
   const baseContent = {
     template: content.template ?? 'multiple-choice',
@@ -215,7 +191,6 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
   const [savedTrialGameIds, setSavedTrialGameIds] = useState([]);
   const [selectedGameId, setSelectedGameId] = useState('');
   const [content, setContent] = useState(emptyContent);
-  const [questionDraft, setQuestionDraft] = useState(questionText(emptyContent()));
   const [newGameId, setNewGameId] = useState('');
   const [newGameTemplate, setNewGameTemplate] = useState('multiple-choice');
   const [newGameTitle, setNewGameTitle] = useState('');
@@ -223,6 +198,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
   const [uploadName, setUploadName] = useState('');
   const [uploadAltText, setUploadAltText] = useState('');
   const [uploadCategory, setUploadCategory] = useState('');
+  const [customUploadCategory, setCustomUploadCategory] = useState('');
   const [uploadTags, setUploadTags] = useState('');
   const [uploadKind, setUploadKind] = useState('image');
   const [uploadFile, setUploadFile] = useState(null);
@@ -241,10 +217,20 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
   const assetOptionLabel = (asset) => (
     `${asset.displayName}${asset.active ? '' : ' · غير نشط'}${asset.available === false ? ' · الملف مفقود' : ''}`
   );
-  const assetCategories = useMemo(
-    () => [...new Set(assets.map((asset) => asset.category).filter(Boolean))].sort(),
-    [assets]
-  );
+  const assetCategories = useMemo(() => {
+    const categoryDates = new Map();
+    for (const asset of assets) {
+      const category = asset.category?.trim();
+      if (!category) continue;
+      const createdAt = new Date(asset.createdAt ?? 0).getTime();
+      if (!categoryDates.has(category) || createdAt > categoryDates.get(category)) {
+        categoryDates.set(category, createdAt);
+      }
+    }
+    return [...categoryDates.entries()]
+      .sort((left, right) => right[1] - left[1])
+      .map(([category]) => category);
+  }, [assets]);
   const filteredAssets = useMemo(() => assets.filter((asset) => {
     const query = assetSearch.trim().toLocaleLowerCase();
     const searchable = [asset.displayName, asset.altText, asset.category, ...(asset.tags ?? [])]
@@ -302,7 +288,6 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
   useEffect(() => {
     if (!selectedGame) return;
     setContent(selectedGame.draftContent);
-    setQuestionDraft(questionText(selectedGame.draftContent));
   }, [selectedGameId, selectedGame?.updatedAt]);
 
   const updateContentField = (field, value) => {
@@ -359,6 +344,83 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
           return { ...question, [field]: value || null };
         }
         return { ...question, [field]: value };
+      })
+    }));
+  };
+
+  const updateQuestion = (questionIndex, updates) => {
+    setContent((current) => ({
+      ...current,
+      questions: current.questions.map((question, index) => (
+        index === questionIndex ? { ...question, ...updates } : question
+      ))
+    }));
+  };
+
+  const addQuestion = () => {
+    setContent((current) => current.questions.length >= 20 ? current : ({
+      ...current,
+      questions: [...current.questions, {
+        prompt: '',
+        options: ['', ''],
+        correctAnswerIndex: 0,
+        promptImageAssetId: null,
+        promptAudioAssetId: null,
+        optionImageAssetIds: [null, null],
+        difficulty: 'beginner',
+        correctFeedback: '',
+        incorrectFeedback: ''
+      }]
+    }));
+  };
+
+  const removeQuestion = (questionIndex) => {
+    setContent((current) => current.questions.length <= 1 ? current : ({
+      ...current,
+      questions: current.questions.filter((_, index) => index !== questionIndex)
+    }));
+  };
+
+  const updateOption = (questionIndex, optionIndex, value) => {
+    setContent((current) => ({
+      ...current,
+      questions: current.questions.map((question, index) => {
+        if (index !== questionIndex) return question;
+        const options = [...question.options];
+        options[optionIndex] = value;
+        return { ...question, options };
+      })
+    }));
+  };
+
+  const addOption = (questionIndex) => {
+    setContent((current) => ({
+      ...current,
+      questions: current.questions.map((question, index) => {
+        if (index !== questionIndex || question.options.length >= 8) return question;
+        return {
+          ...question,
+          options: [...question.options, ''],
+          optionImageAssetIds: [...(question.optionImageAssetIds ?? question.options.map(() => null)), null]
+        };
+      })
+    }));
+  };
+
+  const removeOption = (questionIndex, optionIndex) => {
+    setContent((current) => ({
+      ...current,
+      questions: current.questions.map((question, index) => {
+        if (index !== questionIndex || question.options.length <= 2) return question;
+        const options = question.options.filter((_, currentIndex) => currentIndex !== optionIndex);
+        const optionImageAssetIds = (question.optionImageAssetIds ?? question.options.map(() => null))
+          .filter((_, currentIndex) => currentIndex !== optionIndex);
+        const correctAnswerIndex = question.correctAnswerIndex === optionIndex
+          ? 0
+          : question.correctAnswerIndex > optionIndex
+            ? question.correctAnswerIndex - 1
+            : question.correctAnswerIndex;
+        return { ...question, options, optionImageAssetIds, correctAnswerIndex };
       })
     }));
   };
@@ -420,33 +482,10 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
     });
   };
 
-  const updateQuestionDraft = (value) => {
-    setQuestionDraft(value);
-    try {
-      const parsed = parseQuestionText(value);
-      setContent((current) => ({
-        ...current,
-        questions: parsed.map((question, index) => ({
-          ...question,
-          promptImageAssetId: current.questions[index]?.promptImageAssetId ?? null,
-          promptAudioAssetId: current.questions[index]?.promptAudioAssetId ?? null,
-          difficulty: current.questions[index]?.difficulty ?? 'beginner',
-          correctFeedback: current.questions[index]?.correctFeedback ?? '',
-          incorrectFeedback: current.questions[index]?.incorrectFeedback ?? '',
-          optionImageAssetIds: question.options.map((_, optionIndex) => (
-            current.questions[index]?.optionImageAssetIds?.[optionIndex] ?? null
-          ))
-        }))
-      }));
-    } catch {
-      // Keep the last valid question media mappings while the text editor is incomplete.
-    }
-  };
-
   const persistDraft = async () => {
     const payload = contentPayload(content, ['picture-matching', 'spatial-relationships'].includes(content.template)
       ? []
-      : parseQuestionText(questionDraft));
+      : content.questions);
     const result = await apiRequest(`/api/v1/admin/games/${encodeURIComponent(selectedGameId)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -499,7 +538,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
       };
       const questions = ['picture-matching', 'spatial-relationships'].includes(newGameTemplate)
         ? []
-        : questionDraft.trim() ? parseQuestionText(questionDraft) : emptyContent().questions;
+        : content.questions.length ? content.questions : emptyContent().questions;
       const payload = contentPayload(newContent, questions);
       const result = await apiRequest('/api/v1/admin/games', {
         method: 'POST',
@@ -589,6 +628,9 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
     setError('');
     setNotice('');
     try {
+      const category = uploadCategory === OTHER_CATEGORY
+        ? customUploadCategory.trim()
+        : uploadCategory;
       const upload = await apiRequest('/api/v1/admin/assets/upload-intent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -598,7 +640,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
             displayName: uploadName,
             kind: uploadKind,
             altText: uploadAltText,
-            category: uploadCategory,
+            category,
             tags: uploadTags
           }
         })
@@ -616,7 +658,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
               displayName: uploadName,
               kind: uploadKind,
               altText: uploadAltText,
-              category: uploadCategory,
+              category,
               tags: uploadTags
             }
           })
@@ -626,7 +668,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
         formData.set('displayName', uploadName);
         formData.set('kind', uploadKind);
         formData.set('altText', uploadAltText);
-        formData.set('category', uploadCategory);
+        formData.set('category', category);
         formData.set('tags', uploadTags);
         formData.set('file', uploadFile);
         result = await apiRequest('/api/v1/admin/assets', { method: 'POST', body: formData });
@@ -635,6 +677,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
       setUploadName('');
       setUploadAltText('');
       setUploadCategory('');
+      setCustomUploadCategory('');
       setUploadTags('');
       setUploadFile(null);
       form.reset();
@@ -1000,16 +1043,15 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                 </section>
               ) : (
                 <>
-                  <label>الأسئلة والاختيارات
-                    <textarea className="admin-library__question-editor" value={questionDraft} rows="8" required onChange={(event) => updateQuestionDraft(event.target.value)} />
-                    <small>سطر لكل سؤال: السؤال | خيار ١ | خيار ٢ | رقم الإجابة الصحيحة. يبدأ رقم الإجابة من صفر. حتى ٨ اختيارات و٢٠ سؤالًا.</small>
-                  </label>
                   <section className="admin-library__question-media" aria-label="وسائط الأسئلة">
-                  <h4>صور وأصوات الأسئلة</h4>
-                  <p>اربط كل سؤال بالأصل الصحيح من المكتبة. الأصوات والصور غير المعيّنة لا تُخمنها المنصة.</p>
+                  <h4>الأسئلة والاختيارات</h4>
+                  <p>اكتب السؤال واختياراته، وحدد الإجابة الصحيحة. أضف صورًا أو أصواتًا من مكتبة الوسائط عند الحاجة.</p>
                   {content.questions.map((question, questionIndex) => (
-                    <fieldset key={`${questionIndex}-${question.prompt}`}>
-                      <legend>السؤال {questionIndex + 1}: {question.prompt}</legend>
+                    <fieldset key={questionIndex}>
+                      <legend>السؤال {questionIndex + 1}</legend>
+                      <button type="button" className="button button--small button--outline"
+                        disabled={content.questions.length <= 1}
+                        onClick={() => removeQuestion(questionIndex)}>حذف السؤال</button>
                       {((content.template === 'matching-pairs'
                         && (!question.promptImageAssetId
                           || question.optionImageAssetIds?.length !== question.options.length
@@ -1029,6 +1071,37 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                           <button type="button" className="auth-text-button" onClick={() => setView('assets')}>إدارة الصور والوسائط</button>
                         </div>
                       )}
+                      <label>نص السؤال
+                        <input required maxLength="300" value={question.prompt}
+                          onChange={(event) => updateQuestion(questionIndex, { prompt: event.target.value })} />
+                      </label>
+                      <div className="admin-library__question-options">
+                        <strong>الاختيارات والإجابة الصحيحة</strong>
+                        {question.options.map((option, optionIndex) => (
+                          <div className="admin-library__question-option" key={optionIndex}>
+                            <label>
+                              <span>الاختيار {optionIndex + 1}</span>
+                              <input required maxLength="80" value={option}
+                                onChange={(event) => updateOption(questionIndex, optionIndex, event.target.value)} />
+                            </label>
+                            <label className="admin-library__correct-option">
+                              <input type="radio" name={`correct-answer-${selectedGameId}-${questionIndex}`}
+                                checked={question.correctAnswerIndex === optionIndex}
+                                onChange={() => updateQuestion(questionIndex, { correctAnswerIndex: optionIndex })} />
+                              <span>الإجابة الصحيحة</span>
+                            </label>
+                            <button type="button" className="button button--small button--outline"
+                              disabled={question.options.length <= 2}
+                              aria-label={`حذف الاختيار ${optionIndex + 1}`}
+                              onClick={() => removeOption(questionIndex, optionIndex)}>حذف الاختيار</button>
+                          </div>
+                        ))}
+                        <button type="button" className="button button--small button--outline"
+                          disabled={question.options.length >= 8}
+                          onClick={() => addOption(questionIndex)}>
+                          إضافة اختيار ({question.options.length}/٨)
+                        </button>
+                      </div>
                       <div className="admin-library__field-row">
                         <label>الصورة الرئيسية (اختياري)
                           <select value={question.promptImageAssetId ?? ''}
@@ -1059,7 +1132,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                       </div>
                       <div className="admin-library__option-media">
                         {question.options.map((option, optionIndex) => (
-                          <label key={`${questionIndex}-${optionIndex}`}>
+                          <label key={optionIndex}>
                             صورة «{option}»
                             <select value={question.optionImageAssetIds?.[optionIndex] ?? ''}
                               onChange={(event) => setQuestionMedia(
@@ -1106,12 +1179,20 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                       </div>
                     </fieldset>
                   ))}
+                  <button type="button" className="button button--small button--outline"
+                    disabled={content.questions.length >= 20} onClick={addQuestion}>
+                    إضافة سؤال ({content.questions.length}/٢٠)
+                  </button>
                 </section>
                 </>
               )}
               <div className="admin-library__assignments">
                 <h4>أصول الأحداث</h4>
                 <p>يمكن تخصيص أصوات الإجابة الصحيحة والخاطئة وخلفية صوتية متكررة. الخلفية تعمل أثناء اللعب فقط، وتتوقف عند التغذية الراجعة أو كتم الصوت.</p>
+                <p className="admin-library__audio-guide">
+                  «الترحيب» لصوت التعليمات، و«الاستماع» لصوت السؤال عند عدم تعيين صوت خاص له.
+                  «الإجابة الصحيحة» و«التشجيع» يعملان بعد كل إجابة؛ و«الإكمال» هو صوت زر «استمع: التشجيع» في نهاية اللعبة.
+                </p>
                 {events.map(([eventId, eventLabel]) => (
                   <fieldset key={eventId}>
                     <legend>{eventLabel}</legend>
@@ -1299,14 +1380,24 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                 <label>النص البديل للصورة
                   <input value={uploadAltText} maxLength="200" onChange={(event) => setUploadAltText(event.target.value)} />
                 </label>
-                <label>التصنيف
-                  <input value={uploadCategory} maxLength="40" placeholder="حيوانات، أشياء..." onChange={(event) => setUploadCategory(event.target.value)} />
-                </label>
-                <label>وسوم مفصولة بفواصل
-                  <input value={uploadTags} maxLength="500" placeholder="قطة، حيوانات، صوت ق" onChange={(event) => setUploadTags(event.target.value)} />
-                </label>
               </>
             )}
+            <label>التصنيف
+              <select value={uploadCategory} onChange={(event) => setUploadCategory(event.target.value)}>
+                <option value="">بدون تصنيف</option>
+                {assetCategories.map((category) => <option value={category} key={category}>{category}</option>)}
+                <option value={OTHER_CATEGORY}>أخرى — إضافة تصنيف جديد</option>
+              </select>
+            </label>
+            {uploadCategory === OTHER_CATEGORY && (
+              <label>اسم التصنيف الجديد
+                <input value={customUploadCategory} maxLength="40" required
+                  placeholder="اكتب اسم التصنيف" onChange={(event) => setCustomUploadCategory(event.target.value)} />
+              </label>
+            )}
+            <label>وسوم مفصولة بفواصل
+              <input value={uploadTags} maxLength="500" placeholder="مثال: قطة، حيوانات، صوت ق" onChange={(event) => setUploadTags(event.target.value)} />
+            </label>
             <label>الملف
               <input
                 type="file"

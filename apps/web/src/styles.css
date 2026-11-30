@@ -1840,6 +1840,23 @@ summary:focus-visible {
   gap: 8px;
 }
 
+.dashboard-profile-actions .button--activity {
+  border-color: #12675f;
+  color: #fff;
+  background: #12675f;
+  box-shadow: 0 7px 18px rgb(18 103 95 / 22%);
+}
+
+.dashboard-profile-actions .button--activity:hover {
+  background: #0c514b;
+  box-shadow: 0 9px 22px rgb(18 103 95 / 28%);
+}
+
+.dashboard-profile-actions .button--activity:focus-visible {
+  outline: 3px solid rgb(18 103 95 / 30%);
+  outline-offset: 3px;
+}
+
 .dashboard-privacy-note {
   padding: 11px 13px;
   margin: 0;
@@ -9943,6 +9960,15 @@ summary:focus-visible {
   border-top: 1px solid #e8ecf7;
 }
 
+.admin-library__audio-guide {
+  padding: 9px 11px;
+  border-radius: 10px;
+  color: #34447d;
+  background: #f0f3ff;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
 .admin-library__question-media {
   display: grid;
   gap: 10px;
@@ -9979,6 +10005,70 @@ summary:focus-visible {
   color: var(--blue);
   font-size: 11px;
   font-weight: var(--font-weight-bold);
+}
+
+.admin-library__question-options {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #e8ecf7;
+  border-radius: 11px;
+  background: #fbfcff;
+}
+
+.admin-library__question-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.admin-library__correct-option {
+  display: flex !important;
+  min-height: 38px;
+  align-items: center;
+  gap: 6px !important;
+  color: #176f5d;
+  white-space: nowrap;
+}
+
+.admin-library__correct-option input {
+  width: 16px;
+  min-height: 16px;
+  accent-color: #168b7e;
+}
+
+.game-catalog__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid #e5eaff;
+  border-radius: 15px;
+  background: #fff;
+}
+
+.game-catalog__tabs button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 11px;
+  color: #52618e;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: var(--font-weight-bold);
+}
+
+.game-catalog__tabs button[aria-selected='true'] {
+  color: #fff;
+  background: #12675f;
+}
+
+.game-catalog__tabs button:focus-visible {
+  outline: 3px solid rgb(18 103 95 / 28%);
+  outline-offset: 2px;
 }
 
 .admin-library__question-warning {
@@ -10449,6 +10539,20 @@ summary:focus-visible {
   .admin-library__field-row,
   .admin-library__assignments fieldset {
     grid-template-columns: 1fr;
+  }
+
+  .admin-library__question-option {
+    grid-template-columns: 1fr;
+  }
+
+  .game-catalog__tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .game-catalog__tabs button {
+    padding-inline: 8px;
+    font-size: 12px;
   }
 
   .admin-library__asset {

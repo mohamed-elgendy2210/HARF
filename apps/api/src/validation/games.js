@@ -7,6 +7,7 @@ export const gameIdSchema = z.object({ gameId }).strict();
 
 export const gameAttemptSchema = z.object({
   childId,
+  accessMode: z.enum(['path', 'all']).optional(),
   submissionId: z.string().uuid().optional(),
   gameVersion: z.string().regex(/^\d{1,10}$/).optional(),
   answers: z.array(z.number().int().min(-1).max(9)).min(1).max(20).optional(),
@@ -15,6 +16,7 @@ export const gameAttemptSchema = z.object({
 
 export const gameAnswerSchema = z.object({
   childId: childId.optional(),
+  accessMode: z.enum(['path', 'all']).optional(),
   submissionId: z.string().uuid().optional(),
   questionIndex: z.number().int().min(0).max(19),
   answerIndex: z.number().int().min(-1).max(9),
@@ -23,6 +25,7 @@ export const gameAnswerSchema = z.object({
 
 export const gameSpatialInteractionSchema = z.object({
   childId: childId.optional(),
+  accessMode: z.enum(['path', 'all']).optional(),
   submissionId: z.string().uuid().optional(),
   questionIndex: z.number().int().min(0).max(19),
   gameVersion: z.string().regex(/^\d{1,10}$/).optional(),
@@ -51,5 +54,6 @@ export const childProgressAnalyticsQuerySchema = z.object({
 }).strict();
 
 export const gameChildQuerySchema = z.object({
-  childId: childId.optional()
+  childId: childId.optional(),
+  accessMode: z.enum(['path', 'all']).optional()
 }).strict();

@@ -13,7 +13,7 @@ import {
   GameInstructions,
   GameProgress
 } from './GameComponents.jsx';
-import { playGameAudio, stopGameAudio } from '../../lib/gameAudio.js';
+import { stopGameAudio } from '../../lib/gameAudio.js';
 import SpatialGameActivity from './SpatialGameActivity.jsx';
 import LearningAdventureMap from './LearningAdventureMap.jsx';
 
@@ -29,8 +29,10 @@ function routeGameId() {
   return match ? decodeURIComponent(match[1]) : '';
 }
 
-function gameHref(gameId, childId) {
-  const query = childId ? `?childId=${encodeURIComponent(childId)}` : '';
+function gameHref(gameId, childId, accessMode = 'path') {
+  const query = childId
+    ? `?childId=${encodeURIComponent(childId)}&accessMode=${accessMode}`
+    : '';
   return `/games/${encodeURIComponent(gameId)}${query}`;
 }
 
@@ -58,6 +60,7 @@ function GameHeader({ backHref = '/games', showAuth = true, immersive = false, o
 
 function GameCatalog({ settings }) {
   const [games, setGames] = useState([]);
+  const [allGames, setAllGames] = useState([]);
   const [assignedPaths, setAssignedPaths] = useState([]);
   const [journeyLevels, setJourneyLevels] = useState([]);
   const [totalStars, setTotalStars] = useState(0);
@@ -65,6 +68,10 @@ function GameCatalog({ settings }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [errorCode, setErrorCode] = useState('');
+  const [catalogView, setCatalogView] = useState(
+    () => new URLSearchParams(window.location.search).get('view') === 'all' ? 'all' : 'recommended'
+  );
+  const [subscriptionActive, setSubscriptionActive] = useState(false);
   const childId = new URLSearchParams(window.location.search).get('childId') ?? '';
 
   useEffect(() => {
@@ -73,6 +80,7 @@ function GameCatalog({ settings }) {
     setError('');
     setErrorCode('');
     setGames([]);
+    setAllGames([]);
     setAssignedPaths([]);
     setJourneyLevels([]);
     setTotalStars(0);
@@ -81,19 +89,23 @@ function GameCatalog({ settings }) {
       ? Promise.all([
         apiRequest(`/api/v1/children/${encodeURIComponent(childId)}/learning-activities`),
         apiRequest(`/api/v1/children/${encodeURIComponent(childId)}/learning-journey`),
-        apiRequest(`/api/v1/children/${encodeURIComponent(childId)}/rewards`)
+        apiRequest(`/api/v1/children/${encodeURIComponent(childId)}/rewards`),
+        apiRequest('/api/v1/games'),
+        apiRequest('/api/v1/auth/subscription')
       ])
       : apiRequest('/api/v1/games');
     request
       .then((result) => {
         if (!active) return;
         if (childId) {
-          const [catalog, journey, rewards] = result;
+          const [catalog, journey, rewards, publicCatalog, billing] = result;
           setGames(catalog.activities);
+          setAllGames(publicCatalog.games);
           setAssignedPaths(catalog.paths);
           setJourneyLevels(journey.levels);
           setTotalStars(rewards.totalStars);
           setStarsByGame(rewards.starsByGame ?? {});
+          setSubscriptionActive(billing.subscription?.status === 'active');
         } else {
           setGames(result.games);
         }
@@ -143,20 +155,28 @@ function GameCatalog({ settings }) {
             )}
           </div>
         )}
-        {!loading && !error && childId && assignedPaths.length === 0 && (
+        {childId && !loading && !error && (
+          <nav className="game-catalog__tabs" role="tablist" aria-label="اختيار الألعاب">
+            <button type="button" role="tab" aria-selected={catalogView === 'recommended'}
+              onClick={() => setCatalogView('recommended')}>الألعاب الموصى بها</button>
+            <button type="button" role="tab" aria-selected={catalogView === 'all'}
+              onClick={() => setCatalogView('all')}>كل الألعاب ({allGames.length})</button>
+          </nav>
+        )}
+        {!loading && !error && childId && catalogView === 'recommended' && assignedPaths.length === 0 && (
           <section className="game-message-card" role="status">
             <h2>لم يتم تحديد المسار التعليمي لطفلك بعد.</h2>
-            <p>يرجى إكمال الاستبيان حتى نتمكن من تحديد الأنشطة التعليمية المناسبة لطفلك.</p>
+            <p>أكملوا الاستبيان للحصول على ألعاب مناسبة، أو افتحوا «كل الألعاب» للعب أي لعبة منشورة ومتاحة.</p>
             <a className="button button--primary"
               href={`/dashboard?section=profile&childId=${encodeURIComponent(childId)}`}>
               الانتقال إلى ملف الطفل لإكمال الاستبيان
             </a>
           </section>
         )}
-        {!loading && !error && childId && assignedPaths.length > 0 && games.length === 0 && (
+        {!loading && !error && childId && catalogView === 'recommended' && assignedPaths.length > 0 && games.length === 0 && (
           <p className="game-message-card" role="status">المسار التعليمي الحالي لا يحتوي على أنشطة متاحة حاليًا.</p>
         )}
-        {!loading && !error && childId && assignedPaths.length > 0 && games.length > 0 && (
+        {!loading && !error && childId && catalogView === 'recommended' && assignedPaths.length > 0 && games.length > 0 && (
           <LearningAdventureMap
             games={games}
             levels={journeyLevels}
@@ -165,6 +185,40 @@ function GameCatalog({ settings }) {
             starsByGame={starsByGame}
             gameHref={(id) => gameHref(id, childId)}
           />
+        )}
+        {!loading && !error && childId && catalogView === 'all' && allGames.length > 0 && (
+          <div className="game-catalog" aria-label="كل الألعاب المنشورة">
+            {allGames.map((game) => {
+              const isRecommended = games.some(({ id }) => id === game.id);
+              const needsSubscription = game.access !== 'trial' && !subscriptionActive;
+              return (
+                <article className={`game-card${game.access === 'trial' ? ' game-card--trial' : ''}`} key={game.id}>
+                  <span className="game-card__animal" aria-hidden="true">
+                    {game.companionAnimalImageUrl
+                      ? <GameImage src={game.companionAnimalImageUrl} alt="" className="game-card__animal-image" />
+                      : game.companionAnimal}
+                  </span>
+                  <span className="game-card__tag">
+                    {game.access === 'trial' ? 'مجانية' : isRecommended ? 'موصى بها' : 'تحتاج اشتراكًا نشطًا'}
+                  </span>
+                  <h2>{game.title}</h2>
+                  <p>{game.description}</p>
+                  <span className="game-card__meta">{game.questionCount} أسئلة قصيرة · {game.companion}</span>
+                  {needsSubscription
+                    ? <a className="button button--primary" href="/dashboard?section=billing">عرض الاشتراك</a>
+                    : <a className="button button--primary" href={gameHref(game.id, childId, 'all')}>
+                      {game.access === 'trial' ? 'ابدأ مجانًا' : 'ابدأ اللعبة'}
+                    </a>}
+                  {game.access === 'trial'
+                    ? <small>اللعب التجريبي مجاني، ولا تُحفظ نتيجته في سجل الطفل.</small>
+                    : <small>تتطلب اللعبة اشتراكًا نشطًا وموافقة حفظ أنشطة التعلّم للطفل.</small>}
+                </article>
+              );
+            })}
+          </div>
+        )}
+        {!loading && !error && childId && catalogView === 'all' && allGames.length === 0 && (
+          <p className="game-message-card" role="status">لا توجد ألعاب منشورة متاحة حاليًا.</p>
         )}
         {!loading && !error && !childId && games.length > 0 && (
           <div className="game-catalog" aria-label="الألعاب المتاحة">
@@ -210,6 +264,7 @@ function GamePlay({ gameId }) {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [answerResults, setAnswerResults] = useState([]);
   const [feedback, setFeedback] = useState(null);
+  const [feedbackAudioState, setFeedbackAudioState] = useState('');
   const [spatialCompanionState, setSpatialCompanionState] = useState('');
   const [audioPlayed, setAudioPlayed] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
@@ -239,6 +294,10 @@ function GamePlay({ gameId }) {
     () => new URLSearchParams(window.location.search).get('childId') ?? '',
     []
   );
+  const accessMode = useMemo(
+    () => new URLSearchParams(window.location.search).get('accessMode') === 'all' ? 'all' : 'path',
+    []
+  );
   const enteredFromHomepage = useMemo(
     () => new URLSearchParams(window.location.search).get('source') === 'home',
     []
@@ -257,14 +316,20 @@ function GamePlay({ gameId }) {
 
   useEffect(() => {
     if (game?.template !== 'picture-matching' || !feedback || completion) return undefined;
+    const feedbackAudioUrl = game.assets?.[feedback.correct ? 'correct' : 'encouragement']?.audioUrl;
+    if (!muted && feedbackAudioUrl
+      && !['ended', 'error', 'stopped'].includes(feedbackAudioState)) return undefined;
     const timer = window.setTimeout(() => {
       setFeedback(null);
+      setFeedbackAudioState('');
       setSelectedMatchLeft(null);
       setSelectedMatchRight(null);
       setMatchingMessage('');
-    }, feedback.correct ? 750 : 1100);
+    }, !muted && feedbackAudioUrl && feedbackAudioState === 'ended'
+      ? 250
+      : feedback.correct ? 750 : 1100);
     return () => window.clearTimeout(timer);
-  }, [game?.template, feedback, completion]);
+  }, [game, feedback, feedbackAudioState, completion, muted]);
 
   useEffect(() => {
     let active = true;
@@ -275,7 +340,9 @@ function GamePlay({ gameId }) {
         const { game: loadedGame } = await apiRequest(
           isAdminPreview
             ? `/api/v1/admin/games/${encodeURIComponent(gameId)}/preview`
-            : `/api/v1/games/${encodeURIComponent(gameId)}`
+            : `/api/v1/games/${encodeURIComponent(gameId)}${accessMode === 'all' && requestedChildId
+              ? `?childId=${encodeURIComponent(requestedChildId)}&accessMode=all`
+              : ''}`
         );
         if (!active) return;
         setGame(loadedGame);
@@ -308,7 +375,7 @@ function GamePlay({ gameId }) {
     return () => {
       active = false;
     };
-  }, [gameId, isAdminPreview, requestedChildId]);
+  }, [accessMode, gameId, isAdminPreview, requestedChildId]);
 
   useEffect(() => {
     if (!selectedChildId || game?.access !== 'parent') {
@@ -322,7 +389,7 @@ function GamePlay({ gameId }) {
     setError('');
     Promise.all([
       apiRequest(`/api/v1/children/${selectedChildId}/consents`),
-      apiRequest(`/api/v1/games/${encodeURIComponent(gameId)}?childId=${encodeURIComponent(selectedChildId)}`)
+      apiRequest(`/api/v1/games/${encodeURIComponent(gameId)}?childId=${encodeURIComponent(selectedChildId)}&accessMode=${accessMode}`)
     ])
       .then(([{ consents }]) => {
         if (!active) return;
@@ -341,22 +408,29 @@ function GamePlay({ gameId }) {
     return () => {
       active = false;
     };
-  }, [game, gameId, isAdminPreview, selectedChildId]);
+  }, [accessMode, game, gameId, isAdminPreview, selectedChildId]);
 
   const childPathId = selectedChildId || requestedChildId;
   const returnHref = isAdminPreview
     ? '/admin'
     : isTrial
-      ? enteredFromHomepage ? '/#trial-games' : '/games'
+      ? requestedChildId
+        ? `/games?childId=${encodeURIComponent(requestedChildId)}&view=all`
+        : enteredFromHomepage ? '/#trial-games' : '/games'
       : requestedChildId
-        ? `/games?childId=${encodeURIComponent(childPathId)}`
+        ? `/games?childId=${encodeURIComponent(childPathId)}${accessMode === 'all' ? '&view=all' : ''}`
         : '/dashboard';
   const returnLabel = isAdminPreview
     ? 'العودة إلى المكتبة'
     : isTrial
-      ? enteredFromHomepage ? 'العودة للألعاب التجريبية' : 'كل الألعاب'
+      ? requestedChildId
+        ? 'كل ألعاب الطفل'
+        : enteredFromHomepage ? 'العودة للألعاب التجريبية' : 'كل الألعاب'
       : requestedChildId ? 'العودة لمسار الطفل' : 'لوحة الأسرة';
   const currentQuestion = game?.questions[questionIndex];
+  const feedbackAudioUrl = feedback
+    ? game?.assets?.[feedback.correct ? 'correct' : 'encouragement']?.audioUrl
+    : null;
   const companionState = feedback
     ? feedback.correct ? 'correct' : 'encouragement'
     : submittingAnswer ? 'thinking'
@@ -371,6 +445,7 @@ function GamePlay({ gameId }) {
     setError('');
     setAnswerResults([]);
     setFeedback(null);
+    setFeedbackAudioState('');
     setSpatialCompanionState('listening');
     setAudioPlayed(false);
     setAudioFailed(false);
@@ -414,7 +489,8 @@ function GamePlay({ gameId }) {
           answerIndex,
           gameVersion: game.version,
           submissionId: submissionId.current,
-          ...(!isTrial ? { childId: selectedChildId } : {})
+          ...(!isTrial ? { childId: selectedChildId } : {}),
+          ...(accessMode === 'all' && !isTrial ? { accessMode: 'all' } : {})
         })
       });
       setAnswerResults((current) => {
@@ -422,11 +498,8 @@ function GamePlay({ gameId }) {
         next[targetQuestionIndex] = answer.correct;
         return next;
       });
-      setFeedback({ ...answer, answerIndex, skipped: answerIndex === -1 });
-      if (!muted) {
-        const feedbackAudio = game.assets?.[answer.correct ? 'correct' : 'encouragement']?.audioUrl;
-        if (feedbackAudio) playGameAudio(feedbackAudio);
-      }
+      setFeedback({ ...answer, answerIndex, skipped: answerIndex === -1, playbackId: crypto.randomUUID() });
+      setFeedbackAudioState('');
       if (answer.correct && game.template === 'matching-pairs') {
         setMatchedPairs((current) => [...new Set([...current, answerIndex])]);
       }
@@ -476,6 +549,7 @@ function GamePlay({ gameId }) {
           childId: selectedChildId,
           submissionId: submissionId.current,
           gameVersion: game.version,
+          ...(accessMode === 'all' ? { accessMode: 'all' } : {}),
           durationSeconds
         })
       });
@@ -519,6 +593,7 @@ function GamePlay({ gameId }) {
     setMatchedPairs([]);
     setSelectedMatchLeft(null);
     setFeedback(null);
+    setFeedbackAudioState('');
     setAudioPlayed(false);
     setAudioFailed(false);
   };
@@ -529,12 +604,16 @@ function GamePlay({ gameId }) {
 
   useEffect(() => {
     if (!feedback || !game || game.template === 'picture-matching') return undefined;
+    if (!muted && feedbackAudioUrl
+      && !['ended', 'error', 'stopped'].includes(feedbackAudioState)) return undefined;
     const timer = window.setTimeout(
       () => nextQuestionRef.current?.(),
-      feedback.correct ? 1400 : 1800
+      !muted && feedbackAudioUrl && feedbackAudioState === 'ended'
+        ? 250
+        : feedback.correct ? 1400 : 1800
     );
     return () => window.clearTimeout(timer);
-  }, [feedback, game, questionIndex]);
+  }, [feedback, feedbackAudioState, feedbackAudioUrl, game, questionIndex, muted]);
 
   const completePictureMatching = (leftIndex, rightIndex) => {
     if (submittingAnswer || answerRequestInFlight.current || feedback || matchedPairs.includes(leftIndex)) return;
@@ -637,6 +716,7 @@ function GamePlay({ gameId }) {
               <GameCompletion
                 result={completion}
                 isTrial={isTrial}
+                accessMode={accessMode}
                 onCompanionState={setSpatialCompanionState}
                 saved={saved}
                 muted={muted}
@@ -760,10 +840,23 @@ function GamePlay({ gameId }) {
                           </section>
                         </div>
                         {(matchingMessage || feedback) && (
-                          <p className={`game-picture-matching__feedback${feedback?.correct ? ' is-correct' : feedback ? ' is-incorrect' : ''}`}
-                            role="status" aria-live="polite">
-                            {feedback ? feedback.correct ? 'برافو! ممتاز!' : 'حاول مرة تانية!' : matchingMessage}
-                          </p>
+                          <>
+                            <p className={`game-picture-matching__feedback${feedback?.correct ? ' is-correct' : feedback ? ' is-incorrect' : ''}`}
+                              role="status" aria-live="polite">
+                              {feedback ? feedback.correct ? 'برافو! ممتاز!' : 'حاول مرة تانية!' : matchingMessage}
+                            </p>
+                            {feedbackAudioUrl && (
+                              <GameAudio
+                                text=""
+                                label={feedback.correct ? 'الإجابة الصحيحة' : 'التشجيع'}
+                                audioUrl={feedbackAudioUrl}
+                                allowSpeech={false}
+                                muted={muted}
+                                autoPlayKey={feedback.playbackId}
+                                onPlaybackStateChange={setFeedbackAudioState}
+                              />
+                            )}
+                          </>
                         )}
                         {savingAttempt && <p className="dashboard-loading" role="status">جارٍ حفظ نتيجة اللعبة…</p>}
                       </div>
@@ -854,13 +947,28 @@ function GamePlay({ gameId }) {
                                 correctFeedback={currentQuestion.correctFeedback}
                                 incorrectFeedback={currentQuestion.incorrectFeedback}
                               />
+                              {feedbackAudioUrl && (
+                                <GameAudio
+                                  text=""
+                                  label={feedback.correct ? 'الإجابة الصحيحة' : 'التشجيع'}
+                                  audioUrl={feedbackAudioUrl}
+                                  allowSpeech={false}
+                                  muted={muted}
+                                  autoPlayKey={feedback.playbackId}
+                                  onPlaybackStateChange={setFeedbackAudioState}
+                                />
+                              )}
                               <button
                                 type="button"
                                 className="button button--primary game-next-button"
-                                disabled={savingAttempt}
+                                disabled={savingAttempt || (!muted && feedbackAudioUrl
+                                  && !['ended', 'error', 'stopped'].includes(feedbackAudioState))}
                                 onClick={nextQuestion}
                               >
-                                {savingAttempt ? 'جارٍ حفظ المحاولة…' : questionIndex + 1 === game.questions.length ? 'إنهاء اللعبة' : 'السؤال التالي'}
+                                {savingAttempt ? 'جارٍ حفظ المحاولة…' : !muted && feedbackAudioUrl
+                                  && !['ended', 'error', 'stopped'].includes(feedbackAudioState)
+                                  ? 'جارٍ تشغيل صوت الإجابة…'
+                                  : questionIndex + 1 === game.questions.length ? 'إنهاء اللعبة' : 'السؤال التالي'}
                               </button>
                             </>
                           )}
