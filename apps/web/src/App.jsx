@@ -433,7 +433,7 @@ function Steps() {
 function Skills() {
   return (
     <section className="section section--soft" id="skills">
-      <SectionHeading title="رحلة اللغة إيه اللي بنقدمه حرف؟" description="أنشطة تفاعلية ترافق طفلك من أصوات الحروف إلى الكلمات والجمل والقصص." />
+      <SectionHeading title="إيه اللي بنقدمه حرف؟" description="أنشطة تفاعلية ترافق طفلك من أصوات الحروف إلى الكلمات والجمل والقصص." />
       <div className="skill-grid">
         {skills.map((skill, index) => (
           <article className="skill-card" key={skill.title}>
