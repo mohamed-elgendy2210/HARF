@@ -5,6 +5,7 @@ import { usePolling } from '../lib/usePolling.js';
 import NotificationCenter from './NotificationCenter.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import AppointmentMeeting, { AppointmentJoinButton } from './appointments/AppointmentMeeting.jsx';
+import DashboardNavIcon from './DashboardNavIcon.jsx';
 
 const days = [
   'الأحد',
@@ -65,25 +66,6 @@ function windowDurationHours(window) {
   return (end - start) / 60;
 }
 
-function supportedTimeZones() {
-  if (typeof Intl.supportedValuesOf === 'function') {
-    try {
-      return Intl.supportedValuesOf('timeZone');
-    } catch {
-      // Fall through to the commonly used IANA zones below.
-    }
-  }
-  return [
-    'Africa/Cairo', 'Africa/Casablanca', 'Africa/Algiers', 'Africa/Tunis',
-    'Asia/Riyadh', 'Asia/Dubai', 'Asia/Kuwait', 'Asia/Qatar',
-    'Asia/Amman', 'Asia/Beirut', 'Asia/Damascus', 'Asia/Gaza',
-    'Europe/London', 'Europe/Paris', 'Europe/Berlin',
-    'America/New_York', 'America/Chicago', 'America/Los_Angeles',
-    'UTC'
-  ];
-}
-
-const timeZoneOptions = [...new Set(supportedTimeZones())].sort((left, right) => left.localeCompare(right));
 const availabilityDurationOptions = Array.from({ length: 24 }, (_, index) => (index + 1) * 0.5);
 
 function isPublishedSessionReport(report) {
@@ -92,7 +74,7 @@ function isPublishedSessionReport(report) {
 
 function blankSchedule() {
   return {
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo',
+    timeZone: 'Africa/Cairo',
     price: '',
     appointmentDurationMinutes: 30,
     vodafoneCashEnabled: false,
@@ -173,7 +155,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
       ]);
       if (availability) {
         setForm({
-          timeZone: availability.timeZone,
+          timeZone: 'Africa/Cairo',
           price: (availability.appointmentPriceMinor / 100).toFixed(2),
           appointmentDurationMinutes: availability.appointmentDurationMinutes,
           vodafoneCashEnabled: availability.vodafoneCash?.enabled ?? false,
@@ -256,7 +238,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          timeZone: form.timeZone,
+          timeZone: 'Africa/Cairo',
           appointmentPriceMinor: Math.round(Number(form.price) * 100),
           appointmentCurrency: 'EGP',
           appointmentDurationMinutes: Number(form.appointmentDurationMinutes),
@@ -515,21 +497,21 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
               setSection('availability');
               setMobileMenuOpen(false);
             }}>
-            جدول المواعيد
+            <span className="dashboard-nav__icon"><DashboardNavIcon name="appointments" /></span>جدول المواعيد
           </button>
           <button type="button" className={section === 'profile' ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
             aria-current={section === 'profile' ? 'page' : undefined} onClick={() => {
               setSection('profile');
               setMobileMenuOpen(false);
             }}>
-            تعديل الملف الشخصي
+            <span className="dashboard-nav__icon"><DashboardNavIcon name="profile" /></span>تعديل الملف الشخصي
           </button>
           <button type="button" className={section === 'appointments' ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
             aria-current={section === 'appointments' ? 'page' : undefined} onClick={() => {
               setSection('appointments');
               setMobileMenuOpen(false);
             }}>
-            طلبات وسجل المواعيد{pendingCount ? ` (${pendingCount})` : ''}
+            <span className="dashboard-nav__icon"><DashboardNavIcon name="sessions" /></span>طلبات وسجل المواعيد{pendingCount ? ` (${pendingCount})` : ''}
           </button>
           {assignedChildren.length > 0 && (
             <button type="button" className={section === 'learning' ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
@@ -537,7 +519,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                 setSection('learning');
                 setMobileMenuOpen(false);
               }}>
-              تقدم الأطفال
+              <span className="dashboard-nav__icon"><DashboardNavIcon name="progress" /></span>تقدم الأطفال
             </button>
           )}
           <button type="button" className={section === 'notifications' ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
@@ -545,7 +527,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
               setSection('notifications');
               setMobileMenuOpen(false);
             }}>
-            الإشعارات
+            <span className="dashboard-nav__icon"><DashboardNavIcon name="notifications" /></span>الإشعارات
           </button>
         </nav>
         <div className="dashboard-sidebar__note">
@@ -820,19 +802,13 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                     ))}
                   </select>
                 </label>
-                <label>المنطقة الزمنية (IANA)
-                  <select required value={form.timeZone}
-                    onChange={(event) => setForm((current) => ({ ...current, timeZone: event.target.value }))}>
-                    {!timeZoneOptions.includes(form.timeZone) && form.timeZone && (
-                      <option value={form.timeZone}>{form.timeZone}</option>
-                    )}
-                    {timeZoneOptions.map((timeZone) => (
-                      <option key={timeZone} value={timeZone}>{timeZone}</option>
-                    ))}
+                <label>المنطقة الزمنية
+                  <select required value="Africa/Cairo" disabled>
+                    <option value="Africa/Cairo">القاهرة (Africa/Cairo)</option>
                   </select>
                 </label>
               </div>
-              <p className="dashboard-privacy-note">مثال: Africa/Cairo. الأوقات المعروضة للأسر تُحوّل إلى منطقتك الزمنية.</p>
+              <p className="dashboard-privacy-note">جميع المواعيد بتوقيت القاهرة.</p>
             </section>
 
             <section className="dashboard-section">

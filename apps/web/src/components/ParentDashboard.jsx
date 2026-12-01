@@ -6,6 +6,7 @@ import NotificationCenter from './NotificationCenter.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import ParentTestimonials from './ParentTestimonials.jsx';
 import AppointmentMeeting, { AppointmentJoinButton } from './appointments/AppointmentMeeting.jsx';
+import DashboardNavIcon from './DashboardNavIcon.jsx';
 import defaultSpecialistImage from '../../../../Branding/Character/have-Idea.png';
 
 const ageBands = [
@@ -48,19 +49,19 @@ const learningSkillLabels = {
 };
 
 const sections = [
-  { id: 'overview', label: 'الرئيسية', icon: '⌂' },
-  { id: 'children', label: 'أطفالي', icon: '♧' },
-  { id: 'addChild', label: 'إضافة طفل', icon: '+' },
-  { id: 'progress', label: 'التقدم', icon: '↗' },
-  { id: 'activity', label: 'سجل الأنشطة', icon: '◷' },
-  { id: 'reports', label: 'التقارير', icon: '▤' },
-  { id: 'specialists', label: 'الأخصائيون والمواعيد', icon: '✚' },
-  { id: 'appointments', label: 'سجل المواعيد', icon: '▦' },
-  { id: 'payments', label: 'الاشتراك والدفع', icon: 'ج.م' },
-  { id: 'notifications', label: 'الإشعارات', icon: '♧' },
-  { id: 'testimonials', label: 'آرائي عن حرف', icon: '♡' },
-  { id: 'accountProfile', label: 'الملف الشخصي', icon: '♙' },
-  { id: 'settings', label: 'إعدادات الحساب', icon: '⚙' }
+  { id: 'overview', label: 'الرئيسية', icon: 'home' },
+  { id: 'children', label: 'أطفالي', icon: 'children' },
+  { id: 'addChild', label: 'إضافة طفل', icon: 'addChild' },
+  { id: 'progress', label: 'التقدم', icon: 'progress' },
+  { id: 'activity', label: 'سجل الأنشطة', icon: 'activity' },
+  { id: 'reports', label: 'التقارير', icon: 'reports' },
+  { id: 'specialists', label: 'الأخصائيون والمواعيد', icon: 'specialist' },
+  { id: 'appointments', label: 'سجل المواعيد', icon: 'appointments' },
+  { id: 'payments', label: 'الاشتراك والدفع', icon: 'payments' },
+  { id: 'notifications', label: 'الإشعارات', icon: 'notifications' },
+  { id: 'testimonials', label: 'آرائي عن حرف', icon: 'testimonial' },
+  { id: 'accountProfile', label: 'الملف الشخصي', icon: 'profile' },
+  { id: 'settings', label: 'إعدادات الحساب', icon: 'settings' }
 ];
 const sectionTitles = Object.fromEntries(sections.map(({ id, label }) => [id, label]));
 const APPOINTMENT_DAYS_PER_PAGE = 3;
@@ -3141,7 +3142,7 @@ export default function ParentDashboard({
                 setMobileMenuOpen(false);
               }}
             >
-              <span className="parent-dashboard__nav-icon" aria-hidden="true">{item.icon}</span>
+              <span className="parent-dashboard__nav-icon"><DashboardNavIcon name={item.icon} /></span>
               {item.label}
             </button>
           ))}

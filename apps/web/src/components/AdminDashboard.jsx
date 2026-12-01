@@ -10,26 +10,27 @@ import AdminTestimonials from './AdminTestimonials.jsx';
 import AdminSessions from './AdminSessions.jsx';
 import AdminSessionPayments from './AdminSessionPayments.jsx';
 import AdminRoles from './AdminRoles.jsx';
+import DashboardNavIcon from './DashboardNavIcon.jsx';
 
 const AdminGameLibrary = lazy(() => import('./AdminGameLibrary.jsx'));
 
 const views = [
-  { id: 'overview', label: 'نظرة عامة', icon: '⌂' },
-  { id: 'accounts', label: 'إدارة الحسابات', icon: '♙' },
-  { id: 'administrators', label: 'مديرو المنصة', icon: '♜' },
-  { id: 'roles', label: 'الأدوار والصلاحيات', icon: '⚿' },
-  { id: 'games', label: 'مكتبة الألعاب', icon: '✦' },
-  { id: 'trialGames', label: 'الألعاب المجانية للزوار', icon: '☆' },
-  { id: 'assets', label: 'مكتبة الوسائط', icon: '▧' },
-  { id: 'learningPath', label: 'مسار التعلّم', icon: '↗' },
-  { id: 'subscriptions', label: 'الاشتراكات والمدفوعات', icon: 'ج.م' },
-  { id: 'platform', label: 'هوية المنصة والصفحة الرئيسية', icon: '✧' },
-  { id: 'testimonials', label: 'آراء أولياء الأمور', icon: '♡' },
-  { id: 'sessions', label: 'إدارة الجلسات والاجتماعات', icon: '▣' },
-  { id: 'sessionPayments', label: 'مدفوعات الجلسات', icon: 'ج.م' },
-  { id: 'reports', label: 'التقارير', icon: '▤' },
-  { id: 'notifications', label: 'الإشعارات', icon: '♧' },
-  { id: 'profile', label: 'الملف الشخصي', icon: '♙' }
+  { id: 'overview', label: 'نظرة عامة', icon: 'overview' },
+  { id: 'accounts', label: 'إدارة الحسابات', icon: 'children' },
+  { id: 'administrators', label: 'مديرو المنصة', icon: 'administrators' },
+  { id: 'roles', label: 'الأدوار والصلاحيات', icon: 'roles' },
+  { id: 'games', label: 'مكتبة الألعاب', icon: 'games' },
+  { id: 'trialGames', label: 'الألعاب المجانية للزوار', icon: 'trialGames' },
+  { id: 'assets', label: 'مكتبة الوسائط', icon: 'media' },
+  { id: 'learningPath', label: 'مسار التعلّم', icon: 'learning' },
+  { id: 'subscriptions', label: 'الاشتراكات والمدفوعات', icon: 'subscriptions' },
+  { id: 'platform', label: 'هوية المنصة والصفحة الرئيسية', icon: 'platform' },
+  { id: 'testimonials', label: 'آراء أولياء الأمور', icon: 'testimonials' },
+  { id: 'sessions', label: 'إدارة الجلسات والاجتماعات', icon: 'sessions' },
+  { id: 'sessionPayments', label: 'مدفوعات الجلسات', icon: 'payments' },
+  { id: 'reports', label: 'التقارير', icon: 'reports' },
+  { id: 'notifications', label: 'الإشعارات', icon: 'notifications' },
+  { id: 'profile', label: 'الملف الشخصي', icon: 'profile' }
 ];
 
 const approvalLabels = {
@@ -742,7 +743,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                 setMobileMenuOpen(false);
               }}
             >
-              <span aria-hidden="true">{item.icon}</span>
+              <span><DashboardNavIcon name={item.icon} /></span>
               {item.label}
             </button>
           ))}
