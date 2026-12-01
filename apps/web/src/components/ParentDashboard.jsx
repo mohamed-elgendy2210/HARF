@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import { displayNameOrFallback } from '../lib/displayName.js';
 import { usePolling } from '../lib/usePolling.js';
+import DropdownSelect from './DropdownSelect.jsx';
 import NotificationCenter from './NotificationCenter.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import ParentTestimonials from './ParentTestimonials.jsx';
@@ -1732,10 +1733,10 @@ export default function ParentDashboard({
                   <p className="dashboard-privacy-note">تُعرض المواعيد حسب توقيت الأخصائي، ولا يظهر موعد إلا إذا كان بعد ٤٨ ساعة على الأقل. اختر التاريخ ثم الوقت المناسب.</p>
                   {activeChildren.length > 0 ? (
                     <label className="dashboard-filter">ملف الطفل
-                      <select value={selectedChild?.status === 'active' ? selectedChildId : activeChildren[0].id}
+                      <DropdownSelect value={selectedChild?.status === 'active' ? selectedChildId : activeChildren[0].id}
                         onChange={(event) => setSelectedChildId(event.target.value)}>
                         {activeChildren.map((child) => <option value={child.id} key={child.id}>{child.displayName}</option>)}
-                      </select>
+                      </DropdownSelect>
                     </label>
                   ) : <ProgressNotice>أضف ملف طفل نشطًا قبل طلب موعد.</ProgressNotice>}
                   {loadingAvailability ? <p className="dashboard-loading" role="status">جارٍ تحميل المواعيد المتاحة…</p>
@@ -1905,12 +1906,12 @@ export default function ParentDashboard({
                                     {Object.keys(sessionPaymentDetails.methods).length > 0 ? (
                                       <>
                                         <label>طريقة الدفع
-                                          <select required value={selectedPaymentMethod}
+                                          <DropdownSelect required value={selectedPaymentMethod}
                                             onChange={(event) => setSelectedPaymentMethod(event.target.value)}>
                                             {Object.entries(sessionPaymentDetails.methods).map(([key, config]) => (
                                               <option key={key} value={key}>{config.label}</option>
                                             ))}
-                                          </select>
+                                          </DropdownSelect>
                                         </label>
                                         {sessionPaymentDetails.methods[selectedPaymentMethod] && (
                                           <div className="session-payment-instructions">
@@ -2245,16 +2246,16 @@ export default function ParentDashboard({
             />
           </label>
           <label>الفئة العمرية (اختياري)
-            <select name="ageBand" defaultValue={editingChild?.ageBand ?? ''}>
+            <DropdownSelect name="ageBand" defaultValue={editingChild?.ageBand ?? ''}>
               {ageBands.map((band) => <option value={band.value} key={band.value}>{band.label}</option>)}
-            </select>
+            </DropdownSelect>
           </label>
           <label>الصورة الرمزية (اختياري)
-            <select name="avatar" defaultValue={editingChild?.avatar ?? ''}>
+            <DropdownSelect name="avatar" defaultValue={editingChild?.avatar ?? ''}>
               {avatars.map((avatar) => (
                 <option value={avatar.value} key={avatar.value}>{avatar.emoji} {avatar.label}</option>
               ))}
-            </select>
+            </DropdownSelect>
           </label>
           <button className="button button--primary auth-submit" disabled={busy || (!editingChild && !childAllowance?.canAddChild)}>
             {editingChild ? 'حفظ التعديلات' : 'إضافة طفل'}
@@ -2353,11 +2354,11 @@ export default function ParentDashboard({
             </div>
             <div className="dashboard-section-heading__actions">
               <label className="dashboard-progress-child-picker">ملف الطفل
-                <select value={selectedChildId} onChange={(event) => setSelectedChildId(event.target.value)}>
+                <DropdownSelect value={selectedChildId} onChange={(event) => setSelectedChildId(event.target.value)}>
                   {children.filter((child) => child.status === 'active').map((child) => (
                     <option value={child.id} key={child.id}>{child.displayName}</option>
                   ))}
-                </select>
+                </DropdownSelect>
               </label>
               <button type="button" className="button button--small button--outline" onClick={() => selectSection('activity')}>كل الأنشطة</button>
               <button type="button" className="button button--small button--primary" disabled={learningSetupBusy || selectedChild.status !== 'active'} onClick={startLearningSetup}>
@@ -2525,7 +2526,7 @@ export default function ParentDashboard({
                         <p>كل خط يعرض لعبة واحدة فقط لتجنّب خلط أنظمة التقييم المختلفة.</p></div>
                       <div className="dashboard-performance-controls">
                         <label className="dashboard-performance-game-picker">اللعبة
-                          <select value={performanceGameId} onChange={(event) => setPerformanceGameId(event.target.value)}
+                          <DropdownSelect value={performanceGameId} onChange={(event) => setPerformanceGameId(event.target.value)}
                             disabled={!progressAnalytics?.games?.length}>
                             {!performanceGameId && <option value="">اختر لعبة</option>}
                             {(progressAnalytics?.games ?? []).map(({ gameId }) => (
@@ -2533,7 +2534,7 @@ export default function ParentDashboard({
                                 {activitiesById.get(gameId)?.title ?? gameTitles[gameId] ?? 'نشاط تعليمي'}
                               </option>
                             ))}
-                          </select>
+                          </DropdownSelect>
                         </label>
                         <div className="dashboard-period-filter" aria-label="الفترة الزمنية">
                           <button type="button" aria-pressed={progressPeriod === 'weekly'}
@@ -2740,7 +2741,7 @@ export default function ParentDashboard({
               <p>يعرض السجل محاولات الألعاب المسجلة لهذا الملف فقط.</p>
             </div>
             <label className="dashboard-filter">تصفية حسب اللعبة
-              <select
+              <DropdownSelect
                 value={gameFilter}
                 onChange={(event) => {
                   setGameFilter(event.target.value);
@@ -2751,7 +2752,7 @@ export default function ParentDashboard({
                 {gameFilterOptions.map((gameId) => (
                   <option value={gameId} key={gameId}>{gameTitles[gameId] ?? 'نشاط تعليمي'}</option>
                 ))}
-              </select>
+              </DropdownSelect>
             </label>
           </div>
           {renderAttemptList()}
@@ -2940,11 +2941,11 @@ export default function ParentDashboard({
                 </div>
               </div>
               <label>طريقة الدفع
-                <select name="method" required defaultValue={enabledMethods[0][0]}>
+                <DropdownSelect name="method" required defaultValue={enabledMethods[0][0]}>
                   {enabledMethods.map(([methodId, method]) => (
                     <option key={methodId} value={methodId}>{paymentMethodLabels[methodId]} — {method.recipient}</option>
                   ))}
-                </select>
+                </DropdownSelect>
               </label>
               <fieldset className="dashboard-billing__period">
                 <legend>مدة الاشتراك</legend>
@@ -3116,7 +3117,7 @@ export default function ParentDashboard({
         </div>
         {children.length > 0 && (
           <label className="dashboard-child-switcher">ملف الطفل
-            <select
+            <DropdownSelect
               value={selectedChildId}
               onChange={(event) => {
                 setSelectedChildId(event.target.value);
@@ -3129,7 +3130,7 @@ export default function ParentDashboard({
                   {child.displayName}{child.status === 'archived' ? ' (متوقف)' : ''}
                 </option>
               ))}
-            </select>
+            </DropdownSelect>
           </label>
         )}
         <nav className="dashboard-nav" id="parent-dashboard-navigation" aria-label="أقسام لوحة الأسرة">

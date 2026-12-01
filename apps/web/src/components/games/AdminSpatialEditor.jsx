@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import DropdownSelect from '../DropdownSelect.jsx';
 import SpatialScene, { initialSpatialPositions } from './SpatialScene.jsx';
 
 const relations = [
@@ -47,10 +48,10 @@ function MediaSelect({ label, assets, kind, value, onChange, required = false })
     && asset.active && asset.available !== false);
   return (
     <label>{label}
-      <select value={value ?? ''} required={required} onChange={(event) => onChange(event.target.value || null)}>
+      <DropdownSelect value={value ?? ''} required={required} onChange={(event) => onChange(event.target.value || null)}>
         <option value="">بدون اختيار</option>
         {options.map((asset) => <option key={asset.id} value={asset.id}>{asset.displayName}</option>)}
-      </select>
+      </DropdownSelect>
     </label>
   );
 }
@@ -217,14 +218,14 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
       </div>
       <div className="admin-spatial-editor__settings">
         <label>المستوى
-          <select value={value.level} onChange={(event) => update({ level: Number(event.target.value) })}>
+          <DropdownSelect value={value.level} onChange={(event) => update({ level: Number(event.target.value) })}>
             {[1, 2, 3, 4, 5].map((level) => <option key={level} value={level}>المستوى {level}</option>)}
-          </select>
+          </DropdownSelect>
         </label>
         <label>الصعوبة
-          <select value={value.difficulty} onChange={(event) => update({ difficulty: event.target.value })}>
+          <DropdownSelect value={value.difficulty} onChange={(event) => update({ difficulty: event.target.value })}>
             <option value="beginner">مبتدئ</option><option value="intermediate">متوسط</option><option value="advanced">متقدم</option>
-          </select>
+          </DropdownSelect>
         </label>
         <label>نسبة أبعاد المشهد
           <input type="number" min="0.5" max="2.5" step="0.1" value={value.scene.aspectRatio}
@@ -308,28 +309,28 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
             </label>
             <div className="admin-library__field-row">
               <label>العنصر المتحرك
-                <select value={step.movableObjectId} onChange={(event) => updateStep(index, 'movableObjectId', event.target.value)}>
+                <DropdownSelect value={step.movableObjectId} onChange={(event) => updateStep(index, 'movableObjectId', event.target.value)}>
                   {movableObjects.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                </select>
+                </DropdownSelect>
               </label>
               <label>العلاقة المكانية
-                <select value={step.relationship} onChange={(event) => updateStep(index, 'relationship', event.target.value)}>
+                <DropdownSelect value={step.relationship} onChange={(event) => updateStep(index, 'relationship', event.target.value)}>
                   {relations.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                </select>
+                </DropdownSelect>
               </label>
             </div>
             <div className="admin-library__field-row">
               <label>العنصر المرجعي
-                <select value={step.targetObjectId ?? ''} onChange={(event) => updateStep(index, 'targetObjectId', event.target.value || null)}>
+                <DropdownSelect value={step.targetObjectId ?? ''} onChange={(event) => updateStep(index, 'targetObjectId', event.target.value || null)}>
                   {staticObjects.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                </select>
+                </DropdownSelect>
               </label>
               {step.relationship === 'between' && <label>العنصر المرجعي الثاني
-                <select value={step.secondTargetObjectId ?? ''} onChange={(event) => updateStep(index, 'secondTargetObjectId', event.target.value || null)}>
+                <DropdownSelect value={step.secondTargetObjectId ?? ''} onChange={(event) => updateStep(index, 'secondTargetObjectId', event.target.value || null)}>
                   <option value="">اختر عنصرًا ثانيًا</option>
                   {staticObjects.filter(({ id }) => id !== step.targetObjectId)
                     .map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
-                </select>
+                </DropdownSelect>
               </label>}
               <MediaSelect label="تسجيل صوتي (اختياري)" assets={assets} kind="audio" value={step.instructionAudioAssetId}
                 onChange={(audioId) => updateStep(index, 'instructionAudioAssetId', audioId)} />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import { displayNameOrFallback } from '../lib/displayName.js';
 import { usePolling } from '../lib/usePolling.js';
+import DropdownSelect from './DropdownSelect.jsx';
 import NotificationCenter from './NotificationCenter.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import AppointmentMeeting, { AppointmentJoinButton } from './appointments/AppointmentMeeting.jsx';
@@ -808,17 +809,17 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                     onChange={(event) => setForm((current) => ({ ...current, price: event.target.value }))} />
                 </label>
                 <label>مدة الموعد بالدقائق
-                  <select value={form.appointmentDurationMinutes}
+                  <DropdownSelect value={form.appointmentDurationMinutes}
                     onChange={(event) => setForm((current) => ({ ...current, appointmentDurationMinutes: Number(event.target.value) }))}>
                     {[15, 30, 45, 60, 90, 120, 180, 240].map((duration) => (
                       <option key={duration} value={duration}>{duration} دقيقة</option>
                     ))}
-                  </select>
+                  </DropdownSelect>
                 </label>
                 <label>المنطقة الزمنية
-                  <select required value="Africa/Cairo" disabled>
+                  <DropdownSelect required value="Africa/Cairo" disabled>
                     <option value="Africa/Cairo">القاهرة (Africa/Cairo)</option>
-                  </select>
+                  </DropdownSelect>
                 </label>
               </div>
               <p className="dashboard-privacy-note">جميع المواعيد بتوقيت القاهرة.</p>
@@ -891,20 +892,20 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                       {window ? (
                         <div className="specialist-weekly-window">
                           <label>وقت البداية
-                            <select value={window.start}
+                            <DropdownSelect value={window.start}
                               onChange={(event) => setDayAvailability(dayOfWeek, event.target.value, durationHours)}>
                               {Array.from({ length: 25 }, (_, index) => timeAtMinuteOfDay(360 + (index * 30))).map((time) => (
                                 <option key={time} value={time}>{time}</option>
                               ))}
-                            </select>
+                            </DropdownSelect>
                           </label>
                           <label>عدد الساعات
-                            <select value={durationHours}
+                            <DropdownSelect value={durationHours}
                               onChange={(event) => setDayAvailability(dayOfWeek, window.start, Number(event.target.value))}>
                               {availabilityDurationOptions.map((hours) => (
                                 <option key={hours} value={hours}>{hours} {hours === 1 ? 'ساعة' : 'ساعات'}</option>
                               ))}
-                            </select>
+                            </DropdownSelect>
                           </label>
                           <small>حتى {window.end}</small>
                         </div>
@@ -930,19 +931,19 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                 </label>
                 {!exceptionUnavailable && <>
                   <label>وقت البداية
-                    <select value={exceptionStart} onChange={(event) => setExceptionStart(event.target.value)}>
+                    <DropdownSelect value={exceptionStart} onChange={(event) => setExceptionStart(event.target.value)}>
                       {Array.from({ length: 25 }, (_, index) => timeAtMinuteOfDay(360 + (index * 30))).map((time) => (
                         <option key={time} value={time}>{time}</option>
                       ))}
-                    </select>
+                    </DropdownSelect>
                   </label>
                   <label>عدد الساعات
-                    <select value={exceptionDurationHours}
+                    <DropdownSelect value={exceptionDurationHours}
                       onChange={(event) => setExceptionDurationHours(Number(event.target.value))}>
                       {availabilityDurationOptions.map((hours) => (
                         <option key={hours} value={hours}>{hours} {hours === 1 ? 'ساعة' : 'ساعات'}</option>
                       ))}
-                    </select>
+                    </DropdownSelect>
                   </label>
                 </>}
                 <button type="button" className="button button--small button--primary" onClick={addException}>

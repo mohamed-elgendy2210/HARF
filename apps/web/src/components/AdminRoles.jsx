@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../lib/api.js';
+import DropdownSelect from './DropdownSelect.jsx';
 
 const emptyDraft = { name: '', description: '', permissions: [], isActive: true };
 
@@ -433,13 +434,13 @@ export default function AdminRoles({ canManagePermissions, canManageRoles, canVi
                 </div>
                 <label>
                   <span className="sr-only">دور {administrator.email}</span>
-                  <select value={roles.find((role) => role.key === administrator.adminRole?.key)?.id ?? ''}
+                  <DropdownSelect value={roles.find((role) => role.key === administrator.adminRole?.key)?.id ?? ''}
                     disabled={busy || administrator.adminRole?.key === 'super-admin'}
                     onChange={(event) => void assignRole(administrator, event.target.value)}>
                     <option value="" disabled>اختر دورًا</option>
                     {roles.filter((role) => role.isActive && role.key !== 'super-admin')
                       .map((role) => <option key={role.id} value={role.id}>{role.name}</option>)}
-                  </select>
+                  </DropdownSelect>
                 </label>
               </article>
             ))}

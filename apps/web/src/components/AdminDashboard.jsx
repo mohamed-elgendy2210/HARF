@@ -10,6 +10,7 @@ import AdminTestimonials from './AdminTestimonials.jsx';
 import AdminSessions from './AdminSessions.jsx';
 import AdminSessionPayments from './AdminSessionPayments.jsx';
 import AdminRoles from './AdminRoles.jsx';
+import DropdownSelect from './DropdownSelect.jsx';
 import DashboardNavIcon from './DashboardNavIcon.jsx';
 
 const AdminGameLibrary = lazy(() => import('./AdminGameLibrary.jsx'));
@@ -1015,7 +1016,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                     <h3>شعار المنصة</h3>
                     <p>ارفع الشعار أولًا من مكتبة الوسائط، ثم اختره هنا. الصور المدعومة تظهر من الأصول النشطة فقط.</p>
                     <label>اختيار الشعار
-                      <select value={platformSettings.logoAssetId ?? ''}
+                      <DropdownSelect value={platformSettings.logoAssetId ?? ''}
                         onChange={(event) => setPlatformSettings((current) => ({
                           ...current,
                           logoAssetId: event.target.value || null
@@ -1024,7 +1025,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                         {platformImages.map((asset) => (
                           <option key={asset.id} value={asset.id}>{asset.displayName}</option>
                         ))}
-                      </select>
+                      </DropdownSelect>
                     </label>
                     {platformSettings.logoAssetId && !platformImages.some((asset) => asset.id === platformSettings.logoAssetId) && (
                       <p className="admin-platform-settings__warning" role="alert">
@@ -1047,7 +1048,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                     <h3>صورة بديل الأخصائيين</h3>
                     <p>اختر صورة تظهر للأخصائيين الذين لم يضيفوا صورة شخصية في دليل الأخصائيين وملفات الحجز.</p>
                     <label>اختيار الصورة البديلة
-                      <select value={platformSettings.specialistPlaceholderAssetId ?? ''}
+                      <DropdownSelect value={platformSettings.specialistPlaceholderAssetId ?? ''}
                         onChange={(event) => setPlatformSettings((current) => ({
                           ...current,
                           specialistPlaceholderAssetId: event.target.value || null
@@ -1056,7 +1057,7 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                         {platformImages.filter((asset) => asset.kind === 'image').map((asset) => (
                           <option key={asset.id} value={asset.id}>{asset.displayName}</option>
                         ))}
-                      </select>
+                      </DropdownSelect>
                     </label>
                     {platformSettings.specialistPlaceholderAssetId && (
                       <div className="admin-platform-settings__logo-preview">
@@ -1074,14 +1075,14 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
                     <h3>صور مقدمة الصفحة الرئيسية</h3>
                     <p>اختر حتى ٨ صور نشطة من مكتبة الوسائط. استخدم التصنيف لتصفية الصور؛ الصور المختارة تظهر بالتتابع بجانب العنوان.</p>
                     <label>تصفية الصور حسب التصنيف
-                      <select value={platformImageCategory}
+                      <DropdownSelect value={platformImageCategory}
                         onChange={(event) => setPlatformImageCategory(event.target.value)}>
                         <option value="all">كل التصنيفات</option>
                         <option value="Backgrounds">Backgrounds</option>
                         {platformImageCategories.map((category) => (
                           <option key={category} value={category}>{category}</option>
                         ))}
-                      </select>
+                      </DropdownSelect>
                     </label>
                     <div className="admin-platform-settings__hero-images">
                       {visiblePlatformImages.map((asset) => {
@@ -1259,13 +1260,13 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
             <div className="admin-dashboard-filters">
               <label>
                 <span>تصفية</span>
-                <select value={filter} onChange={(event) => setFilter(event.target.value)}>
+                <DropdownSelect value={filter} onChange={(event) => setFilter(event.target.value)}>
                   <option value="all">كل الحسابات</option>
                   <option value="pending">بانتظار المراجعة</option>
                   <option value="parents">أولياء الأمور</option>
                   <option value="specialists">الأخصائيون</option>
                   <option value="suspended">الحسابات الموقوفة</option>
-                </select>
+                </DropdownSelect>
               </label>
               <label className="admin-dashboard-search">
                 <span>بحث</span>

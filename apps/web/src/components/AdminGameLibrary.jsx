@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import AdminSpatialEditor, { createSpatialDraft } from './games/AdminSpatialEditor.jsx';
+import DropdownSelect from './DropdownSelect.jsx';
 
 const events = [
   ['welcome', 'الترحيب'],
@@ -858,7 +859,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                   <input value={newGameDescription} maxLength="240" onChange={(event) => setNewGameDescription(event.target.value)} required />
                 </label>
                 <label>نوع النشاط
-                  <select value={newGameTemplate} onChange={(event) => {
+                  <DropdownSelect value={newGameTemplate} onChange={(event) => {
                     setNewGameTemplate(event.target.value);
                   }}>
                     <option value="multiple-choice">اختيار من متعدد</option>
@@ -866,7 +867,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                     <option value="picture-matching">توصيل الصور</option>
                     <option value="audio-choice">نشاط استماع</option>
                     <option value="spatial-relationships">العلاقات المكانية</option>
-                  </select>
+                  </DropdownSelect>
                 </label>
                 <button className="button button--small button--primary" disabled={busy}>إنشاء مسودة</button>
               </form>
@@ -881,14 +882,14 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                   <p><code>{selectedGame.gameId}</code> · النسخة المنشورة {selectedGame.publishedVersion || 'لا توجد'}</p>
                 </div>
                 <label>قالب التفاعل
-                  <select value={content.template ?? selectedGame.template ?? 'multiple-choice'}
+                  <DropdownSelect value={content.template ?? selectedGame.template ?? 'multiple-choice'}
                     onChange={(event) => setGameTemplate(event.target.value)}>
                     <option value="multiple-choice">اختيار من متعدد</option>
                     <option value="matching-pairs">توصيل الكلمات بالصور</option>
                     <option value="picture-matching">وصّل الصورة بمثيلتها</option>
                     <option value="audio-choice">الاستماع لصوت واختيار الصورة</option>
                     <option value="spatial-relationships">العلاقات المكانية · تحريك العناصر</option>
-                  </select>
+                  </DropdownSelect>
                 </label>
                 <span className={`admin-library__status admin-library__status--${selectedGame.status}`}>{selectedGame.status === 'published' ? 'منشورة' : selectedGame.status === 'unpublished' ? 'غير منشورة' : 'مسودة'}</span>
               </div>
@@ -921,13 +922,13 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                   ))}
                 </div>
                 <label>أو اختر صورة من مكتبة الوسائط
-                  <select value={content.companionAnimalImageAssetId ?? ''}
+                  <DropdownSelect value={content.companionAnimalImageAssetId ?? ''}
                     onChange={(event) => updateContentField('companionAnimalImageAssetId', event.target.value || null)}>
                     <option value="">استخدم رمز الحيوان المختار</option>
                     {assetsOfKind('image', content.companionAnimalImageAssetId).map((asset) => (
                       <option value={asset.id} key={asset.id}>{assetOptionLabel(asset)}</option>
                     ))}
-                  </select>
+                  </DropdownSelect>
                 </label>
                 <label className="admin-library__animal-upload">رفع صورة جديدة للعبة
                   <input type="file" accept="image/png,image/jpeg,image/webp"
@@ -962,12 +963,12 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                       <p>اختر صورة واحدة فريدة لكل زوج. ستظهر الصور في مجموعتين بترتيب مختلف، ويطابق الطفل كل صورة بمثيلتها.</p>
                     </div>
                     <label>مستوى الصعوبة
-                      <select value={content.difficulty ?? 'beginner'}
+                      <DropdownSelect value={content.difficulty ?? 'beginner'}
                         onChange={(event) => updateContentField('difficulty', event.target.value)}>
                         <option value="beginner">مبتدئ</option>
                         <option value="intermediate">متوسط</option>
                         <option value="advanced">متقدم</option>
-                      </select>
+                      </DropdownSelect>
                     </label>
                   </div>
                   {content.pairs.map((pair, pairIndex) => {
@@ -980,13 +981,13 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                             onChange={(event) => updatePair(pairIndex, 'label', event.target.value)} />
                         </label>
                         <label>اختيار الصورة
-                          <select value={pair.imageAssetId ?? ''} required
+                          <DropdownSelect value={pair.imageAssetId ?? ''} required
                             onChange={(event) => updatePair(pairIndex, 'imageAssetId', event.target.value || null)}>
                             <option value="">اختر صورة نشطة من مكتبة الوسائط</option>
                             {assetsOfKind('image', pair.imageAssetId).map((asset) => (
                               <option value={asset.id} key={asset.id}>{assetOptionLabel(asset)}</option>
                             ))}
-                          </select>
+                          </DropdownSelect>
                         </label>
                         <div className="admin-picture-matching__preview">
                           {selectedAsset?.active && selectedAsset.available !== false
@@ -1104,37 +1105,37 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                       </div>
                       <div className="admin-library__field-row">
                         <label>الصورة الرئيسية (اختياري)
-                          <select value={question.promptImageAssetId ?? ''}
+                          <DropdownSelect value={question.promptImageAssetId ?? ''}
                             onChange={(event) => setQuestionMedia(questionIndex, 'promptImageAssetId', event.target.value)}>
                             <option value="">بدون صورة رئيسية</option>
                             {assetsOfKind('image', question.promptImageAssetId).map((asset) => (
                               <option value={asset.id} key={asset.id}>{assetOptionLabel(asset)}</option>
                             ))}
-                          </select>
+                          </DropdownSelect>
                         </label>
                         <label>تعليمات/صوت السؤال (اختياري)
-                          <select value={question.promptAudioAssetId ?? ''}
+                          <DropdownSelect value={question.promptAudioAssetId ?? ''}
                             onChange={(event) => setQuestionMedia(questionIndex, 'promptAudioAssetId', event.target.value)}>
                             <option value="">بدون ملف صوتي</option>
                             {assetsOfKind('audio', question.promptAudioAssetId).map((asset) => (
                               <option value={asset.id} key={asset.id}>{assetOptionLabel(asset)}</option>
                             ))}
-                          </select>
+                          </DropdownSelect>
                         </label>
                         <label>مستوى الصعوبة
-                          <select value={question.difficulty ?? 'beginner'}
+                          <DropdownSelect value={question.difficulty ?? 'beginner'}
                             onChange={(event) => setQuestionMedia(questionIndex, 'difficulty', event.target.value)}>
                             <option value="beginner">مبتدئ</option>
                             <option value="intermediate">متوسط</option>
                             <option value="advanced">متقدم</option>
-                          </select>
+                          </DropdownSelect>
                         </label>
                       </div>
                       <div className="admin-library__option-media">
                         {question.options.map((option, optionIndex) => (
                           <label key={optionIndex}>
                             صورة «{option}»
-                            <select value={question.optionImageAssetIds?.[optionIndex] ?? ''}
+                            <DropdownSelect value={question.optionImageAssetIds?.[optionIndex] ?? ''}
                               onChange={(event) => setQuestionMedia(
                                 questionIndex,
                                 'optionImageAssetIds',
@@ -1145,7 +1146,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                               {assetsOfKind('image', question.optionImageAssetIds?.[optionIndex]).map((asset) => (
                                 <option value={asset.id} key={asset.id}>{assetOptionLabel(asset)}</option>
                               ))}
-                            </select>
+                            </DropdownSelect>
                           </label>
                         ))}
                       </div>
@@ -1201,13 +1202,13 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                       const candidates = assetsOfKind(kind, assignment?.assetId);
                       return (
                         <label key={kind}>{kindLabel}
-                          <select
+                          <DropdownSelect
                             value={assignment?.assetId ?? ''}
                             onChange={(event) => setAssignment(eventId, kind, event.target.value)}
                           >
                             <option value="">استخدام الأصل الافتراضي</option>
                             {candidates.map((asset) => <option value={asset.id} key={asset.id}>{assetOptionLabel(asset)}</option>)}
-                          </select>
+                          </DropdownSelect>
                         </label>
                       );
                     })}
@@ -1368,12 +1369,12 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
               <input value={uploadName} maxLength="100" required onChange={(event) => setUploadName(event.target.value)} />
             </label>
             <label>نوع الأصل
-              <select value={uploadKind} onChange={(event) => setUploadKind(event.target.value)}>
+              <DropdownSelect value={uploadKind} onChange={(event) => setUploadKind(event.target.value)}>
                 <option value="image">صورة ثابتة (PNG، JPEG، WebP) — حتى 5 MB</option>
                 <option value="audio">صوت (MP3، WAV، OGG) — حتى 10 MB</option>
                 <option value="animation">رسوم متحركة (GIF أو Lottie JSON آمن) — حتى 3 MB</option>
                 <option value="video">فيديو (MP4) — حتى 20 MB</option>
-              </select>
+              </DropdownSelect>
             </label>
             {uploadKind === 'image' && (
               <>
@@ -1383,11 +1384,11 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
               </>
             )}
             <label>التصنيف
-              <select value={uploadCategory} onChange={(event) => setUploadCategory(event.target.value)}>
+              <DropdownSelect value={uploadCategory} onChange={(event) => setUploadCategory(event.target.value)}>
                 <option value="">بدون تصنيف</option>
                 {assetCategories.map((category) => <option value={category} key={category}>{category}</option>)}
                 <option value={OTHER_CATEGORY}>أخرى — إضافة تصنيف جديد</option>
-              </select>
+              </DropdownSelect>
             </label>
             {uploadCategory === OTHER_CATEGORY && (
               <label>اسم التصنيف الجديد
@@ -1422,16 +1423,16 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                 <input value={assetSearch} onChange={(event) => setAssetSearch(event.target.value)} />
               </label>
               <label>النوع
-                <select value={assetKindFilter} onChange={(event) => setAssetKindFilter(event.target.value)}>
+                <DropdownSelect value={assetKindFilter} onChange={(event) => setAssetKindFilter(event.target.value)}>
                   <option value="all">جميع الأنواع</option>
                   {assetKinds.map(([kind, label]) => <option value={kind} key={kind}>{label}</option>)}
-                </select>
+                </DropdownSelect>
               </label>
               <label>التصنيف
-                <select value={assetCategoryFilter} onChange={(event) => setAssetCategoryFilter(event.target.value)}>
+                <DropdownSelect value={assetCategoryFilter} onChange={(event) => setAssetCategoryFilter(event.target.value)}>
                   <option value="all">كل التصنيفات</option>
                   {assetCategories.map((category) => <option value={category} key={category}>{category}</option>)}
-                </select>
+                </DropdownSelect>
               </label>
             </div>
             {assets.length === 0 ? <p className="dashboard-empty-state">لا توجد أصول بعد. ارفع صورة أو صوتًا أو رسومًا معتمدة لاستخدامها في أحداث اللعبة.</p> : (

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import brandAsset from '../../../../Branding/Colors with logo.png';
 import { apiRequest, getApiUrl } from '../lib/api.js';
+import DropdownSelect from './DropdownSelect.jsx';
 import { usePolling } from '../lib/usePolling.js';
 
 const emptyPath = {
@@ -753,11 +754,11 @@ export default function AdminLearningPaths({ logoUrl }) {
                       onChange={(event) => updatePath('description', event.target.value)} />
                   </label>
                   <label>حالة المسار
-                    <select value={editingPath.status} onChange={(event) => updatePath('status', event.target.value)}>
+                    <DropdownSelect value={editingPath.status} onChange={(event) => updatePath('status', event.target.value)}>
                       <option value="draft">مسودة — غير ظاهر للتوصيات</option>
                       <option value="published">منشور — متاح للتوصيات</option>
                       <option value="archived">مؤرشف — غير متاح للتوصيات</option>
-                    </select>
+                    </DropdownSelect>
                   </label>
                   {!paths.some(({ key }) => key === editingPath.key) && (
                     <label>معرّف داخلي (بالإنجليزية)
@@ -831,11 +832,11 @@ export default function AdminLearningPaths({ logoUrl }) {
                     <small>كل مهارة أو إجابة محددة تُحسب معيارًا واحدًا. يكفي تطابق هذا العدد لظهور التوصية.</small>
                   </label>
                   <label>نوع المسار عند التوصية
-                    <select value={editingPath.matchingRules?.assignmentType ?? 'either'} onChange={(event) => updateMatchingRule('assignmentType', event.target.value)}>
+                    <DropdownSelect value={editingPath.matchingRules?.assignmentType ?? 'either'} onChange={(event) => updateMatchingRule('assignmentType', event.target.value)}>
                       <option value="either">يحدده ترتيب التوصيات تلقائيًا</option>
                       <option value="primary">أساسي</option>
                       <option value="complementary">تكميلي</option>
-                    </select>
+                    </DropdownSelect>
                   </label>
                   <label>أولوية العرض
                     <input type="number" min="0" max="1000" value={editingPath.matchingRules?.priority ?? 0}
@@ -901,11 +902,11 @@ export default function AdminLearningPaths({ logoUrl }) {
                 ))}
               </div>
                 <label className="admin-path-add-activity">إضافة لعبة منشورة
-                  <select value="" onChange={(event) => addActivity(event.target.value)}>
+                  <DropdownSelect value="" onChange={(event) => addActivity(event.target.value)}>
                     <option value="">اختر لعبة من المكتبة</option>
                     {availableGames.filter(({ gameId }) => !editingPath.activities.some((item) => item.gameId === gameId))
                       .map((game) => <option key={game.gameId} value={game.gameId}>{game.title}</option>)}
-                  </select>
+                  </DropdownSelect>
                 </label>
               </section>
 
@@ -949,12 +950,12 @@ export default function AdminLearningPaths({ logoUrl }) {
         <div className="admin-learning-path-manager">
           <aside className="admin-path-sidebar">
             <label>المغامرة / مسار التعلّم
-              <select value={activeLevelPathKey} onChange={(event) => {
+              <DropdownSelect value={activeLevelPathKey} onChange={(event) => {
                 setActiveLevelPathKey(event.target.value);
                 setLevelEditor(null);
               }}>
                 {paths.map((path) => <option value={path.key} key={path.key}>{path.title}</option>)}
-              </select>
+              </DropdownSelect>
             </label>
             <div className="admin-path-sidebar__heading">
               <div><span>المستويات</span><strong>{levels.filter(({ learningPathKey }) => learningPathKey === activeLevelPathKey).length} مستوى</strong></div>
@@ -1001,10 +1002,10 @@ export default function AdminLearningPaths({ logoUrl }) {
               </div>
               <div className="admin-path-form-grid">
                 <label>المسار
-                  <select value={levelEditor.learningPathKey} required
+                  <DropdownSelect value={levelEditor.learningPathKey} required
                     onChange={(event) => updateLevelEditor('learningPathKey', event.target.value)}>
                     {paths.map((path) => <option value={path.key} key={path.key}>{path.title}</option>)}
-                  </select>
+                  </DropdownSelect>
                 </label>
                 <label>رقم الترتيب
                   <input type="number" min="0" value={levelEditor.sortOrder} readOnly aria-describedby="level-order-help" />
@@ -1027,11 +1028,11 @@ export default function AdminLearningPaths({ logoUrl }) {
                     onChange={(event) => updateLevelEditor('descriptionEnglish', event.target.value)} />
                 </label>
                 <label className="admin-path-field--wide">صورة غلاف من مكتبة الوسائط
-                  <select value={levelEditor.coverImageAssetId ?? ''}
+                  <DropdownSelect value={levelEditor.coverImageAssetId ?? ''}
                     onChange={(event) => updateLevelEditor('coverImageAssetId', event.target.value || null)}>
                     <option value="">بدون صورة غلاف</option>
                     {mediaAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.displayName}</option>)}
-                  </select>
+                  </DropdownSelect>
                 </label>
               </div>
               <section className="admin-path-editor-section">
@@ -1063,7 +1064,7 @@ export default function AdminLearningPaths({ logoUrl }) {
               <section className="admin-path-editor-section">
                 <h4>قاعدة إكمال المستوى</h4>
                 <label>طريقة الإكمال
-                  <select value={levelEditor.completionRule}
+                  <DropdownSelect value={levelEditor.completionRule}
                     onChange={(event) => setLevelEditor((current) => ({
                       ...current,
                       completionRule: event.target.value,
@@ -1075,7 +1076,7 @@ export default function AdminLearningPaths({ logoUrl }) {
                     <option value="count">إنهاء عدد محدد من الألعاب، مع الألعاب الإلزامية</option>
                     <option value="mandatory-count">إنهاء الألعاب الإلزامية وعدد إضافي من الألعاب</option>
                     <option value="mandatory-score">إنهاء كل الألعاب الإلزامية وتحقيق حد النتيجة</option>
-                  </select>
+                  </DropdownSelect>
                 </label>
                 <p className="dashboard-privacy-note">
                   {levelEditor.completionRule === 'all'
@@ -1107,14 +1108,14 @@ export default function AdminLearningPaths({ logoUrl }) {
                     onChange={(event) => updateLevelEditor('minimumScorePercent', Number(event.target.value))} />
                 </label>
                 <label>شرط فتح المستوى (اختياري)
-                  <select value={levelEditor.unlockAfterLevelId ?? ''}
+                  <DropdownSelect value={levelEditor.unlockAfterLevelId ?? ''}
                     onChange={(event) => updateLevelEditor('unlockAfterLevelId', event.target.value || null)}>
                     <option value="">المستوى السابق حسب الترتيب</option>
                     {levels.filter((item) => item.learningPathKey === levelEditor.learningPathKey
                       && item.sortOrder < levelEditor.sortOrder
                       && item.id !== (levelEditor.id ?? levelEditor._id))
                       .map((item) => <option key={item.id} value={item.id}>{item.sortOrder + 1}. {item.title}</option>)}
-                  </select>
+                  </DropdownSelect>
                 </label>
               </section>
               <section className="admin-path-editor-section">
@@ -1126,22 +1127,22 @@ export default function AdminLearningPaths({ logoUrl }) {
                       onChange={(event) => updateLevelReward('stars', Number(event.target.value))} />
                   </label>
                   <label>الشارة
-                    <select value={levelEditor.completionReward?.badgeRewardId ?? ''}
+                    <DropdownSelect value={levelEditor.completionReward?.badgeRewardId ?? ''}
                       onChange={(event) => updateLevelReward('badgeRewardId', event.target.value || null)}>
                       <option value="">بدون شارة</option>
                       {rewards.filter(({ type }) => type === 'badge' && type).map((reward) => (
                         <option key={reward._id} value={reward._id}>{reward.name}{reward.active ? '' : ' (معطّلة)'}</option>
                       ))}
-                    </select>
+                    </DropdownSelect>
                   </label>
                   <label>هدية افتراضية
-                    <select value={levelEditor.completionReward?.giftRewardId ?? ''}
+                    <DropdownSelect value={levelEditor.completionReward?.giftRewardId ?? ''}
                       onChange={(event) => updateLevelReward('giftRewardId', event.target.value || null)}>
                       <option value="">بدون هدية</option>
                       {rewards.filter(({ type }) => type === 'gift').map((reward) => (
                         <option key={reward._id} value={reward._id}>{reward.name}{reward.active ? '' : ' (معطّلة)'}</option>
                       ))}
-                    </select>
+                    </DropdownSelect>
                   </label>
                   <label><input type="checkbox" checked={levelEditor.rewardsActive}
                     onChange={(event) => updateLevelEditor('rewardsActive', event.target.checked)} /> تفعيل مكافآت المستوى</label>
@@ -1281,11 +1282,11 @@ export default function AdminLearningPaths({ logoUrl }) {
                 <div><h3>تخصيص مكافأة لعبة</h3><p>أضف استثناءً للعبة محددة؛ الألعاب الأخرى تظل على الإعدادات العامة.</p></div>
               </div>
               <label className="admin-reward-game-picker">إضافة لعبة منشورة
-                <select value="" onChange={(event) => addGameRewardRule(event.target.value)}>
+                <DropdownSelect value="" onChange={(event) => addGameRewardRule(event.target.value)}>
                   <option value="">اختر لعبة لإضافة إعداد خاص…</option>
                   {availableGames.filter(({ gameId }) => !gamificationSettings.gameRewards.some((rule) => rule.gameId === gameId))
                     .map((game) => <option value={game.gameId} key={game.gameId}>{game.title}</option>)}
-                </select>
+                </DropdownSelect>
               </label>
               {gamificationSettings.gameRewards.map((rule) => (
                 <fieldset className="admin-game-reward-rule" key={rule.gameId}>
@@ -1359,10 +1360,10 @@ export default function AdminLearningPaths({ logoUrl }) {
                 <div className="admin-reward-editor-layout">
                 <div className="admin-path-form-grid">
                   <label>النوع
-                    <select value={rewardEditor.type} disabled={Boolean(rewardEditor._id)}
+                    <DropdownSelect value={rewardEditor.type} disabled={Boolean(rewardEditor._id)}
                       onChange={(event) => setRewardEditor({ ...rewardEditor, type: event.target.value })}>
                       <option value="badge">شارة</option><option value="gift">هدية افتراضية</option>
-                    </select>
+                    </DropdownSelect>
                   </label>
                   <label>الفئة
                     <input required maxLength={60} value={rewardEditor.category}
@@ -1377,18 +1378,18 @@ export default function AdminLearningPaths({ logoUrl }) {
                       onChange={(event) => setRewardEditor({ ...rewardEditor, description: event.target.value })} />
                   </label>
                   <label>الندرة
-                    <select value={rewardEditor.rarity}
+                    <DropdownSelect value={rewardEditor.rarity}
                       onChange={(event) => setRewardEditor({ ...rewardEditor, rarity: event.target.value })}>
                       <option value="common">عادية</option><option value="rare">نادرة</option>
                       <option value="epic">ملحمية</option><option value="legendary">أسطورية</option>
-                    </select>
+                    </DropdownSelect>
                   </label>
                   <label>صورة من مكتبة الوسائط
-                    <select value={rewardEditor.imageAssetId ?? ''}
+                    <DropdownSelect value={rewardEditor.imageAssetId ?? ''}
                       onChange={(event) => setRewardEditor({ ...rewardEditor, imageAssetId: event.target.value || null })}>
                       <option value="">بدون صورة</option>
                       {mediaAssets.map((asset) => <option key={asset.id} value={asset.id}>{asset.displayName}</option>)}
-                    </select>
+                    </DropdownSelect>
                   </label>
                   <label className="admin-path-field--wide">طريقة الحصول عليها
                     <input maxLength={300} value={rewardEditor.unlockDescription ?? ''}
@@ -1448,10 +1449,10 @@ export default function AdminLearningPaths({ logoUrl }) {
                   <small>{rewardSummary?.badges.length ?? 0} شارات · {rewardSummary?.gifts.length ?? 0} هدايا</small>
                 </div>
                 <label>نوع المعاملة
-                  <select value={rewardHistoryType} onChange={(event) => setRewardHistoryType(event.target.value)}>
+                  <DropdownSelect value={rewardHistoryType} onChange={(event) => setRewardHistoryType(event.target.value)}>
                     <option value="">كل المكافآت</option><option value="stars">نجوم</option>
                     <option value="badge">شارات</option><option value="gift">هدايا</option>
-                  </select>
+                  </DropdownSelect>
                 </label>
                 <button type="button" className="button button--small button--outline"
                   onClick={() => void selectRewardChild(selectedRewardChild)}>تحديث السجل</button>
@@ -1491,10 +1492,10 @@ export default function AdminLearningPaths({ logoUrl }) {
             </div>
             <label>
               <span>الحد الأقصى للمسارات المقترحة لوليّ الأمر</span>
-              <select value={questionnaire.maxAssignments}
+              <DropdownSelect value={questionnaire.maxAssignments}
                 onChange={(event) => setQuestionnaire((current) => ({ ...current, maxAssignments: Number(event.target.value) }))}>
                 {[1, 2, 3, 4, 5].map((count) => <option value={count} key={count}>{count} {count === 1 ? 'مسار' : 'مسارات'}</option>)}
-              </select>
+              </DropdownSelect>
               <small>سيعرض النظام هذا العدد كحد أقصى، ويمكن لوليّ الأمر اختيار مسار واحد أو أكثر من النتائج.</small>
             </label>
           </section>
@@ -1546,10 +1547,10 @@ export default function AdminLearningPaths({ logoUrl }) {
                         onChange={(event) => updateQuestion(question.id, { helpText: event.target.value })} />
                     </label>
                     <label>طريقة الإجابة
-                      <select value={question.type} onChange={(event) => updateQuestion(question.id, { type: event.target.value })}>
+                      <DropdownSelect value={question.type} onChange={(event) => updateQuestion(question.id, { type: event.target.value })}>
                         <option value="single">اختيار واحد فقط</option>
                         <option value="multiple">اختيار إجابة أو أكثر</option>
-                      </select>
+                      </DropdownSelect>
                     </label>
                     <label className="admin-learning-checkbox admin-question-required">
                       <input type="checkbox" checked={question.required}

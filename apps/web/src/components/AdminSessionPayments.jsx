@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import { usePolling } from '../lib/usePolling.js';
+import DropdownSelect from './DropdownSelect.jsx';
 
 const statusLabels = {
   awaiting_payment: 'في انتظار الدفع',
@@ -259,17 +260,17 @@ export default function AdminSessionPayments({ onOpenNotifications }) {
         </label>
         <label>
           <span>حالة الدفع</span>
-          <select value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
+          <DropdownSelect value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
             <option value="all">كل الحالات</option>
             {Object.entries(statusLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-          </select>
+          </DropdownSelect>
         </label>
         <label>
           <span>طريقة الدفع</span>
-          <select value={method} onChange={(event) => { setMethod(event.target.value); setPage(1); }}>
+          <DropdownSelect value={method} onChange={(event) => { setMethod(event.target.value); setPage(1); }}>
             <option value="all">كل الطرق</option>
             {Object.entries(methodLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-          </select>
+          </DropdownSelect>
         </label>
         <label>
           <span>من تاريخ</span>

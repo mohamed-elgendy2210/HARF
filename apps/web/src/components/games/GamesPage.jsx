@@ -3,6 +3,7 @@ import AuthPanel from '../AuthPanel.jsx';
 import BrandLogo from '../BrandLogo.jsx';
 import LoadingState from '../LoadingState.jsx';
 import { apiRequest, getApiUrl, setCsrfToken } from '../../lib/api.js';
+import DropdownSelect from '../DropdownSelect.jsx';
 import {
   GameAnswerOptions,
   GameAudio,
@@ -689,11 +690,11 @@ function GamePlay({ gameId }) {
                   ? <p>لا يوجد ملف طفل نشط للعب. أنشئ ملفًا أو أعد تفعيل ملف من لوحة الأسرة.</p>
                   : (
                     <label>اللعب لملف الطفل
-                      <select value={selectedChildId} onChange={(event) => setSelectedChildId(event.target.value)}>
+                      <DropdownSelect value={selectedChildId} onChange={(event) => setSelectedChildId(event.target.value)}>
                         {children.map((child) => (
                           <option value={child.id} key={child.id}>{child.displayName}</option>
                         ))}
-                      </select>
+                      </DropdownSelect>
                     </label>
                   )}
                 {children.length > 0 && !hasConsent && (

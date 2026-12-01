@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiRequest, setCsrfToken } from '../lib/api.js';
+import DropdownSelect from './DropdownSelect.jsx';
 import BrandLogo from './BrandLogo.jsx';
 import LoadingState from './LoadingState.jsx';
 
@@ -466,10 +467,10 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
             <input name="displayName" required minLength="2" maxLength="100" autoComplete="name" />
           </label>
           <label>نوع الحساب
-            <select name="role" value={registerRole} onChange={(event) => setRegisterRole(event.target.value)}>
+            <DropdownSelect name="role" value={registerRole} onChange={(event) => setRegisterRole(event.target.value)}>
               <option value="parent">ولي أمر</option>
               <option value="specialist">أخصائي تخاطب</option>
-            </select>
+            </DropdownSelect>
           </label>
             {registerRole === 'specialist' && <p className="auth-description">تسجيل Google مخصص لحسابات أولياء الأمور؛ يلزم تسجيل الأخصائي بالبريد ورفع وثائق التحقق.</p>}
           <label>البريد الإلكتروني

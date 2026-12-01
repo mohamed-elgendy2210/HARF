@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api.js';
 import { usePolling } from '../lib/usePolling.js';
+import DropdownSelect from './DropdownSelect.jsx';
 import { loadJitsiApi } from './appointments/AppointmentMeeting.jsx';
 
 const bookingLabels = {
@@ -159,17 +160,17 @@ function AppointmentMonitor() {
           onChange={(event) => state.update('from', event.target.value)} /></label>
         <label><span>إلى تاريخ</span><input type="date" value={state.filters.to}
           onChange={(event) => state.update('to', event.target.value)} /></label>
-        <label><span>حالة الحجز</span><select value={state.filters.bookingStatus}
+        <label><span>حالة الحجز</span><DropdownSelect value={state.filters.bookingStatus}
           onChange={(event) => state.update('bookingStatus', event.target.value)}>
           <option value="accepted">المؤكدة</option><option value="all">الكل</option>
           <option value="pending">بانتظار القرار</option><option value="rejected">مرفوضة</option><option value="expired">منتهية</option>
-        </select></label>
-        <label><span>حالة الاجتماع</span><select value={state.filters.meetingStatus}
+        </DropdownSelect></label>
+        <label><span>حالة الاجتماع</span><DropdownSelect value={state.filters.meetingStatus}
           onChange={(event) => state.update('meetingStatus', event.target.value)}>
           <option value="all">الكل</option><option value="missing">دون غرفة</option>
           <option value="scheduled">مجدول</option><option value="live">بدأ الاتصال</option>
           <option value="ended">منتهٍ</option><option value="cancelled">ملغي</option><option value="failed">فشل الإعداد</option>
-        </select></label>
+        </DropdownSelect></label>
       </div>
       {state.error && <p className="auth-error" role="alert">{state.error}</p>}
       {actionError && <p className="auth-error" role="alert">{actionError}</p>}
@@ -517,12 +518,12 @@ function VideoTestPanel() {
       <div className="admin-dashboard-filters">
         <label><span>من تاريخ</span><input type="date" value={historyFilters.from} onChange={(event) => updateFilter('from', event.target.value)} /></label>
         <label><span>إلى تاريخ</span><input type="date" value={historyFilters.to} onChange={(event) => updateFilter('to', event.target.value)} /></label>
-        <label><span>المسؤول</span><select value={historyFilters.administratorId} onChange={(event) => updateFilter('administratorId', event.target.value)}>
+        <label><span>المسؤول</span><DropdownSelect value={historyFilters.administratorId} onChange={(event) => updateFilter('administratorId', event.target.value)}>
           <option value="">كل المسؤولين</option>{administratorOptions.map((item) => <option value={item.id} key={item.id}>{item.email}</option>)}
-        </select></label>
-        <label><span>النتيجة</span><select value={historyFilters.status} onChange={(event) => updateFilter('status', event.target.value)}>
+        </DropdownSelect></label>
+        <label><span>النتيجة</span><DropdownSelect value={historyFilters.status} onChange={(event) => updateFilter('status', event.target.value)}>
           <option value="all">الكل</option>{Object.entries(testLabels).map(([key, label]) => <option value={key} key={key}>{label}</option>)}
-        </select></label>
+        </DropdownSelect></label>
       </div>
       {!history ? <p className="dashboard-loading" role="status">جارٍ تحميل سجل الاختبارات…</p>
         : history.tests.length === 0 ? <p className="dashboard-empty-state">لا توجد اختبارات محفوظة.</p>
