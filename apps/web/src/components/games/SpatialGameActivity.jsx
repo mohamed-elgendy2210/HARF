@@ -15,6 +15,7 @@ export default function SpatialGameActivity({
   submissionId,
   muted,
   isTrial,
+  isAdminPreview = false,
   accessMode = 'path',
   onCompanionState,
   onStepComplete,
@@ -85,7 +86,10 @@ export default function SpatialGameActivity({
       ...(accessMode === 'all' && !isTrial ? { accessMode: 'all' } : {}),
       ...(position ? { position } : {})
     };
-    return apiRequest(`/api/v1/games/${encodeURIComponent(gameId)}/answer`, {
+    const answerPath = isAdminPreview
+      ? `/api/v1/admin/games/${encodeURIComponent(gameId)}/preview/answer`
+      : `/api/v1/games/${encodeURIComponent(gameId)}/answer`;
+    return apiRequest(answerPath, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)

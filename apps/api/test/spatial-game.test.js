@@ -63,6 +63,31 @@ test('spatial placement validation evaluates object dimensions and the configure
   assert.equal(validateSpatialPlacement(front, 0, { x: 350, y: 120 }), false);
 });
 
+test('admin spatial preview validates placements without saving parent activity data', async () => {
+  let recordedReceipts = 0;
+  const gameService = new GameService({
+    gameLibraryService: {
+      async getDraftScoringGame() {
+        return { version: 1, content: { template: 'spatial-relationships', spatial } };
+      }
+    },
+    repository: {
+      async recordSpatialReceipt() {
+        recordedReceipts += 1;
+      }
+    }
+  });
+
+  const answer = await gameService.checkPreviewAnswer('spatial-test', {
+    action: 'placement',
+    questionIndex: 0,
+    position: { x: 700, y: 420 }
+  });
+
+  assert.deepEqual(answer, { correct: true, assistance: { visualHint: false, demonstration: false } });
+  assert.equal(recordedReceipts, 0);
+});
+
 test('spatial between and next-to checks use their target area and configured tolerance', () => {
   const between = structuredClone(spatial);
   between.scene.objects[1] = { ...between.scene.objects[1], x: 150, y: 400, width: 100, height: 100 };

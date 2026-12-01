@@ -38,6 +38,7 @@ test('admin endpoints map to centralized permissions and unknown endpoints fail 
   assert.equal(permissionForAdminRequest('PATCH', '/accounts/0123456789abcdef01234567/approval'), 'users.approve');
   assert.equal(permissionForAdminRequest('POST', '/payments/0123456789abcdef01234567/review'), 'payments.verify');
   assert.equal(permissionForAdminRequest('PUT', '/learning-questionnaire'), 'questionnaires.manage');
+  assert.equal(permissionForAdminRequest('POST', '/games/spatial-relationships/preview/answer'), 'activities.manage');
   assert.deepEqual(permissionForAdminRequest('GET', '/reports'), ['reports.view', 'reports.financial']);
   assert.equal(permissionForAdminRequest('GET', '/unregistered-route'), null);
 });

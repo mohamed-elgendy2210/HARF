@@ -763,6 +763,7 @@ function GamePlay({ gameId }) {
                         submissionId={submissionId.current}
                         muted={muted}
                         isTrial={isTrial}
+                        isAdminPreview={isAdminPreview}
                         onCompanionState={setSpatialCompanionState}
                         onStepComplete={(stepIndex) => setAnswerResults((current) => {
                           const next = [...current];
