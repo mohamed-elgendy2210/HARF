@@ -178,12 +178,14 @@ export function createAuthRouter({ authService, config, authenticationMiddleware
 
   router.post('/password/forgot', resetLimiter, validate(emailSchema), async (request, response) => {
     await authService.requestPasswordReset(request.body.email);
-    response.status(202).json({ message: 'If an eligible account exists, password recovery instructions will be sent.' });
+    response.status(202).json({
+      message: 'إذا كان البريد مرتبطًا بحساب نشط، فستصلك رسالة لاستعادة كلمة المرور. افحص البريد الوارد والرسائل غير المرغوب فيها.'
+    });
   });
 
   router.post('/password/reset', resetLimiter, validate(passwordResetSchema), async (request, response) => {
     await authService.resetPassword(request.body);
-    response.json({ message: 'Password updated. Sign in with your new password.' });
+    response.json({ message: 'تم تغيير كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول باستخدام كلمة المرور الجديدة.' });
   });
 
   router.post('/account/deletion/request', accountDeletionLimiter, authenticationMiddleware,

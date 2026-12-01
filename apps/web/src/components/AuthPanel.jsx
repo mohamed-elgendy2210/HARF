@@ -325,7 +325,8 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
     setError('');
     setNotice('');
     setBusy(true);
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const fields = Object.fromEntries(form.entries());
 
     try {
@@ -377,8 +378,10 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: resetToken, password: fields.password })
         });
+        formElement.reset();
+        setResetToken('');
         setNotice(result.message);
-        setView('login');
+        setView('reset-complete');
       } else if (view === 'profile') {
         const result = await apiRequest('/api/v1/auth/specialist/profile', {
           method: 'PATCH',
@@ -538,6 +541,15 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
       );
     }
 
+    if (view === 'reset-complete') {
+      return (
+        <button type="button" className="button button--primary auth-submit"
+          onClick={() => startView('login')}>
+          الانتقال إلى تسجيل الدخول
+        </button>
+      );
+    }
+
     if (view === 'profile') {
       const profile = user?.professionalProfile ?? {};
       return (
@@ -663,15 +675,17 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
             </section>
           ) : (
             <section className="family-page__auth">
-              <h1>{view === 'forgot' ? 'استعادة كلمة المرور' : view === 'register' ? 'إنشاء حساب' : standaloneAdmin ? 'دخول المسؤول' : 'دخول ولي الأمر'}</h1>
-              <p>{standaloneAdmin
+              <h1>{view === 'forgot' ? 'استعادة كلمة المرور' : view === 'reset-complete' ? 'تم تغيير كلمة المرور' : view === 'register' ? 'إنشاء حساب' : standaloneAdmin ? 'دخول المسؤول' : 'دخول ولي الأمر'}</h1>
+              <p>{view === 'reset-complete'
+                ? 'تم تحديث كلمة المرور بأمان. سجّل الدخول باستخدام كلمة المرور الجديدة.'
+                : standaloneAdmin
                 ? 'سجّل الدخول بحساب المسؤول للوصول إلى لوحة الإدارة.'
                 : standaloneSpecialist
                   ? 'سجّل الدخول بحساب أخصائي معتمد لإدارة ملفك ومواعيدك.'
                   : 'سجّل الدخول بحساب ولي أمر معتمد للوصول إلى لوحة الأسرة.'}</p>
               {notice && <p className="auth-message" role="status">{notice}</p>}
               {error && <p className="auth-error" role="alert">{error}</p>}
-              <form className="auth-form" onSubmit={submit}>{renderForm()}</form>
+              <form key={view} className="auth-form" onSubmit={submit}>{renderForm()}</form>
               <a className="auth-text-button family-page__home-link" href="/">العودة إلى الصفحة الرئيسية</a>
             </section>
           )}
@@ -717,7 +731,7 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
                 <small>مساحة آمنة للعائلة</small>
               </div>
               <h2 id="auth-title">
-                {view === 'register' ? 'إنشاء حساب' : view === 'login' ? 'أهلًا بك في حرف' : view === 'profile' ? 'الملف المهني' : view === 'account' ? 'حسابك في حرف' : view === 'forgot' ? 'استعادة كلمة المرور' : 'كلمة مرور جديدة'}
+                {view === 'register' ? 'إنشاء حساب' : view === 'login' ? 'أهلًا بك في حرف' : view === 'profile' ? 'الملف المهني' : view === 'account' ? 'حسابك في حرف' : view === 'forgot' ? 'استعادة كلمة المرور' : view === 'reset-complete' ? 'تم تغيير كلمة المرور' : 'كلمة مرور جديدة'}
               </h2>
               <p className="auth-dialog__description" id="auth-dialog-description">
                 {view === 'register'
@@ -726,7 +740,9 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
                     ? 'سجّل دخولك بأمان لمتابعة حسابك ورحلة طفلك.'
                     : view === 'forgot'
                       ? 'سنساعدك على استعادة الوصول إلى حسابك.'
-                      : 'بياناتك محفوظة بأمان في منصة حرف.'}
+                      : view === 'reset-complete'
+                        ? 'تم تحديث كلمة المرور بأمان. يمكنك الآن تسجيل الدخول باستخدام كلمة المرور الجديدة.'
+                        : 'بياناتك محفوظة بأمان في منصة حرف.'}
               </p>
               {notice && <p className="auth-message" role="status">{notice}</p>}
               {error && <p className="auth-error" role="alert">{error}</p>}
@@ -775,7 +791,7 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
               )}
 
               {view !== 'account' && (
-                <form className="auth-form" onSubmit={submit}>
+                <form key={view} className="auth-form" onSubmit={submit}>
                   {renderForm()}
                 </form>
               )}

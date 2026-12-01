@@ -131,6 +131,8 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
   const [sessionReportDraft, setSessionReportDraft] = useState(blankSessionReport);
   const [reportPreview, setReportPreview] = useState(false);
   const [busyReportId, setBusyReportId] = useState('');
+  const [privateNotesAppointmentId, setPrivateNotesAppointmentId] = useState('');
+  const [privateNotesDraft, setPrivateNotesDraft] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [exceptionDate, setExceptionDate] = useState('');
@@ -144,6 +146,15 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
     const timer = window.setInterval(() => setAppointmentClock(Date.now()), 30_000);
     return () => window.clearInterval(timer);
   }, [section]);
+
+  useEffect(() => {
+    if (!privateNotesAppointmentId) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape' && !busySessionId) setPrivateNotesAppointmentId('');
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [privateNotesAppointmentId, busySessionId]);
 
   const loadData = async () => {
     setLoading(true);
@@ -365,9 +376,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
   const updateSession = async (appointment, action) => {
     let body;
     if (action === 'complete') {
-      const privateNotes = window.prompt('ملاحظات مهنية خاصة بالأخصائي (لا يراها ولي الأمر):', '');
-      if (privateNotes === null) return false;
-      body = { privateNotes };
+      body = { privateNotes: privateNotesDraft.trim() };
     }
     setBusySessionId(appointment.id);
     setError('');
@@ -383,6 +392,10 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
         : action === 'complete'
           ? 'انتهت الجلسة. يمكنك الآن إعداد تقريرها ومراجعته قبل نشره.'
           : 'تم تسجيل عدم حضور الطفل للموعد.');
+      if (action === 'complete') {
+        setPrivateNotesAppointmentId('');
+        setPrivateNotesDraft('');
+      }
       await loadData();
       return true;
     } catch (requestError) {
@@ -1032,9 +1045,53 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                         {appointment.sessionStatus === 'in_progress' && (
                           <button type="button" className="button button--small button--outline"
                             disabled={Boolean(busySessionId)}
-                            onClick={() => updateSession(appointment, 'complete')}>
+                            onClick={() => {
+                              setPrivateNotesDraft('');
+                              setPrivateNotesAppointmentId(appointment.id);
+                            }}>
                             {busySessionId === appointment.id ? 'جارٍ الحفظ…' : 'إنهاء وتوثيق الجلسة'}
                           </button>
+                        )}
+                        {privateNotesAppointmentId === appointment.id && (
+                          <div className="specialist-private-notes-backdrop" onMouseDown={(event) => {
+                            if (event.target === event.currentTarget && !busySessionId) setPrivateNotesAppointmentId('');
+                          }}>
+                            <section className="specialist-private-notes-dialog" role="dialog" aria-modal="true"
+                              aria-labelledby={`private-notes-title-${appointment.id}`}
+                              aria-describedby={`private-notes-description-${appointment.id}`}>
+                              <span className="specialist-private-notes-dialog__icon" aria-hidden="true">✦</span>
+                              <h3 id={`private-notes-title-${appointment.id}`}>إنهاء الجلسة</h3>
+                              <p id={`private-notes-description-${appointment.id}`}>
+                                أضف ملاحظاتك المهنية للاستخدام الشخصي. لن تظهر هذه الملاحظات لولي الأمر.
+                              </p>
+                              <form onSubmit={(event) => {
+                                event.preventDefault();
+                                void updateSession(appointment, 'complete');
+                              }}>
+                                <label htmlFor={`private-notes-${appointment.id}`}>
+                                  ملاحظات خاصة بالأخصائي <span>اختياري</span>
+                                </label>
+                                <textarea id={`private-notes-${appointment.id}`} rows={6} maxLength={4000}
+                                  autoFocus
+                                  value={privateNotesDraft}
+                                  onChange={(event) => setPrivateNotesDraft(event.target.value)}
+                                  placeholder="دوّن ملاحظاتك المهنية التي ستفيدك في متابعة الحالة." />
+                                <div className="specialist-private-notes-dialog__privacy">
+                                  <span aria-hidden="true">🔒</span>
+                                  هذه الملاحظات خاصة بك، ولا تُعرض في تقرير ولي الأمر.
+                                </div>
+                                <div className="specialist-private-notes-dialog__actions">
+                                  <button type="button" className="button button--small button--outline"
+                                    disabled={Boolean(busySessionId)}
+                                    onClick={() => setPrivateNotesAppointmentId('')}>إلغاء</button>
+                                  <button type="submit" className="button button--small button--primary"
+                                    disabled={Boolean(busySessionId)}>
+                                    {busySessionId === appointment.id ? 'جارٍ إنهاء الجلسة…' : 'حفظ الملاحظات وإنهاء الجلسة'}
+                                  </button>
+                                </div>
+                              </form>
+                            </section>
+                          </div>
                         )}
                         {!appointment.meetingAvailable && appointment.sessionStatus !== 'in_progress' && (
                           <button type="button" className="button button--small button--primary"
@@ -1100,6 +1157,13 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                             </button>
                             {reportAppointmentId === appointment.id && (
                               <div className="specialist-session-report__editor">
+                                <header className="specialist-session-report__editor-heading">
+                                  <div>
+                                    <span>التوثيق المهني</span>
+                                    <h4>تقرير الجلسة · {appointment.childName || 'ملف الطفل'}</h4>
+                                  </div>
+                                  <p>المسودة خاصة بك. لا يطّلع عليها ولي الأمر إلا بعد نشرها.</p>
+                                </header>
                                 {reportPreview ? (
                                   <article className="specialist-session-report__content" aria-label="معاينة التقرير">
                                     <h4>معاينة تقرير الجلسة · {appointment.childName || 'ملف طفل'}</h4>
@@ -1112,8 +1176,9 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                                 ) : (
                                   <div className="specialist-session-report__fields">
                                     {sessionReportFields.map(({ key, label, rows }) => (
-                                      <label key={key} htmlFor={`session-report-${appointment.id}-${key}`}>
-                                        {label}
+                                      <label className={`specialist-session-report__field${key === 'sessionSummary' ? ' specialist-session-report__field--summary' : ''}`}
+                                        key={key} htmlFor={`session-report-${appointment.id}-${key}`}>
+                                        <span>{label}</span>
                                         <textarea id={`session-report-${appointment.id}-${key}`} rows={rows}
                                           maxLength={key === 'sessionSummary' || key === 'activitiesPerformed'
                                             || key === 'specialistObservations' ? 4000 : 3000}

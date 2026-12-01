@@ -1463,14 +1463,16 @@ export default function ParentDashboard({
           <h3>{child.displayName}</h3>
           <p>{ageBands.find((band) => band.value === child.ageBand)?.label ?? 'الفئة العمرية غير مشاركة'}</p>
         </div>
-        <span className="child-status">{child.status === 'active' ? 'نشط' : 'متوقف مؤقتًا'}</span>
+        <span className={`child-status${child.status === 'active' ? ' child-status--active' : ' child-status--archived'}`}>
+          {child.status === 'active' ? 'نشط' : 'متوقف مؤقتًا'}
+        </span>
       </div>
       <div className="child-card__actions">
         <button type="button" className="button button--small button--outline" onClick={() => {
           setSelectedChildId(child.id);
           selectSection('profile');
         }}>
-          الملف والتقدم
+          ملف الطفل والتقدم
         </button>
         <button type="button" className="button button--small button--outline" disabled={busy} onClick={() => startEdit(child)}>
           تعديل
@@ -1628,7 +1630,7 @@ export default function ParentDashboard({
 
     if (section === 'children') {
       return (
-        <section className="dashboard-section">
+        <section className="dashboard-section dashboard-children">
           <div className="dashboard-section-heading">
             <div>
               <h3>ملفات أطفالي</h3>

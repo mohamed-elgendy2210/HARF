@@ -4711,12 +4711,16 @@ test('password reset consumes its token and revokes previous sessions', async ()
     body: { email: 'reset@harf.test' }
   });
   assert.equal(requestReset.status, 202);
+  const requestResetResult = await requestReset.json();
+  assert.match(requestResetResult.message, /إذا كان البريد مرتبطًا بحساب نشط/);
+  assert.doesNotMatch(requestResetResult.message, /reset@harf\.test/);
   const token = new URL(resetEmails.at(-1).resetUrl).searchParams.get('reset-password');
   const reset = await request('/auth/password/reset', {
     method: 'POST',
     body: { token, password: 'new secure password phrase' }
   });
   assert.equal(reset.status, 200);
+  assert.match((await reset.json()).message, /تم تغيير كلمة المرور بنجاح/);
   const staleSession = await request('/auth/me', { cookie });
   assert.equal(staleSession.status, 401);
   const reused = await request('/auth/password/reset', {
