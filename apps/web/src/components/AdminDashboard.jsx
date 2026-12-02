@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import { displayNameOrFallback } from '../lib/displayName.js';
 import { usePolling } from '../lib/usePolling.js';
@@ -14,6 +14,25 @@ import DropdownSelect from './DropdownSelect.jsx';
 import DashboardNavIcon from './DashboardNavIcon.jsx';
 
 const AdminGameLibrary = lazy(() => import('./AdminGameLibrary.jsx'));
+
+const viewGroups = {
+  overview: 'الرئيسية',
+  accounts: 'الأعضاء والصلاحيات',
+  administrators: 'الأعضاء والصلاحيات',
+  roles: 'الأعضاء والصلاحيات',
+  games: 'المحتوى التعليمي',
+  trialGames: 'المحتوى التعليمي',
+  assets: 'المحتوى التعليمي',
+  learningPath: 'المحتوى التعليمي',
+  subscriptions: 'الاشتراكات والجلسات',
+  sessions: 'الاشتراكات والجلسات',
+  sessionPayments: 'الاشتراكات والجلسات',
+  platform: 'المنصة والتواصل',
+  testimonials: 'المنصة والتواصل',
+  reports: 'المنصة والتواصل',
+  notifications: 'المنصة والتواصل',
+  profile: 'المنصة والتواصل'
+};
 
 const views = [
   { id: 'overview', label: 'نظرة عامة', icon: 'overview' },
@@ -732,21 +751,25 @@ export default function AdminDashboard({ user, onSignOut, onReauthenticate, onPr
           </button>
         </div>
         <nav id="admin-dashboard-navigation">
-          {visibleViews.map((item) => (
-            <button
-              type="button"
-              className={view === item.id ? 'admin-dashboard-nav is-active' : 'admin-dashboard-nav'}
-              aria-current={view === item.id ? 'page' : undefined}
-              key={item.id}
-              onClick={() => {
-                setView(item.id);
-                setNotice('');
-                setMobileMenuOpen(false);
-              }}
-            >
-              <span><DashboardNavIcon name={item.icon} /></span>
-              {item.label}
-            </button>
+          {visibleViews.map((item, index) => (
+            <Fragment key={item.id}>
+              {viewGroups[item.id] !== viewGroups[visibleViews[index - 1]?.id] && (
+                <span className="dashboard-nav__group" aria-hidden="true">{viewGroups[item.id]}</span>
+              )}
+              <button
+                type="button"
+                className={view === item.id ? 'admin-dashboard-nav is-active' : 'admin-dashboard-nav'}
+                aria-current={view === item.id ? 'page' : undefined}
+                onClick={() => {
+                  setView(item.id);
+                  setNotice('');
+                  setMobileMenuOpen(false);
+                }}
+              >
+                <span><DashboardNavIcon name={item.icon} /></span>
+                {item.label}
+              </button>
+            </Fragment>
           ))}
         </nav>
         <div className="admin-dashboard__sidebar-note">

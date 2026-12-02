@@ -408,6 +408,11 @@ function Hero({ settings }) {
           <a className="button button--primary" href="/games/first-letter-trial?source=home">{homepage.primaryAction}</a>
           <a className="button button--outline" href="#journey">{homepage.secondaryAction}</a>
         </div>
+        <ul className="hero__trust" aria-label="لماذا حرف">
+          <li>ألعاب مجانية للتجربة من دون حساب</li>
+          <li>أخصائيون معتمدون</li>
+          <li>أقل قدر ممكن من بيانات الطفل</li>
+        </ul>
       </div>
     </section>
   );

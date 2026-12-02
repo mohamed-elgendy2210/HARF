@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import { displayNameOrFallback } from '../lib/displayName.js';
 import { usePolling } from '../lib/usePolling.js';
@@ -64,6 +64,21 @@ const sections = [
   { id: 'accountProfile', label: 'الملف الشخصي', icon: 'profile' },
   { id: 'settings', label: 'إعدادات الحساب', icon: 'settings' }
 ];
+const sectionGroups = {
+  overview: 'ابدأ من هنا',
+  children: 'الأطفال والتقدم',
+  addChild: 'الأطفال والتقدم',
+  progress: 'الأطفال والتقدم',
+  activity: 'الأطفال والتقدم',
+  reports: 'الأطفال والتقدم',
+  specialists: 'الأخصائيون والاشتراك',
+  appointments: 'الأخصائيون والاشتراك',
+  payments: 'الأخصائيون والاشتراك',
+  notifications: 'حسابي',
+  testimonials: 'حسابي',
+  accountProfile: 'حسابي',
+  settings: 'حسابي'
+};
 const sectionTitles = Object.fromEntries(sections.map(({ id, label }) => [id, label]));
 const APPOINTMENT_DAYS_PER_PAGE = 3;
 
@@ -1469,7 +1484,7 @@ export default function ParentDashboard({
         </span>
       </div>
       <div className="child-card__actions">
-        <button type="button" className="button button--small button--outline" onClick={() => {
+        <button type="button" className="button button--small button--primary" onClick={() => {
           setSelectedChildId(child.id);
           selectSection('profile');
         }}>
@@ -1479,7 +1494,7 @@ export default function ParentDashboard({
           تعديل
         </button>
         {child.status === 'active'
-          ? <button type="button" className="button button--small button--outline" disabled={busy} onClick={() => void removeChild(child)}>
+          ? <button type="button" className="button button--small button--outline button--quiet-danger" disabled={busy} onClick={() => void removeChild(child)}>
             إزالة الطفل من حسابي
           </button>
           : <span className="dashboard-privacy-note">ملف مؤرشف محفوظ بسجلاته</span>}
@@ -1596,6 +1611,30 @@ export default function ParentDashboard({
               <strong>{activeChildren}</strong>
             </article>
           </div>
+          {activeChildren > 0 && (
+            <nav className="dashboard-quick-grid" aria-label="إجراءات سريعة">
+              <button type="button" className="dashboard-quick dashboard-quick--primary" onClick={() => {
+                const firstActive = children.find((child) => child.status === 'active');
+                if (firstActive) setSelectedChildId(firstActive.id);
+                selectSection('profile');
+              }}>
+                <strong>ابدأ نشاطًا اليوم</strong>
+                <span>ألعاب مناسبة لمستوى الطفل</span>
+              </button>
+              <button type="button" className="dashboard-quick" onClick={() => selectSection('progress')}>
+                <strong>تابع التقدم</strong>
+                <span>المهارات والمحاولات الأخيرة</span>
+              </button>
+              <button type="button" className="dashboard-quick" onClick={() => selectSection('specialists')}>
+                <strong>احجز أخصائيًا</strong>
+                <span>اختياري، حسب حاجتك</span>
+              </button>
+              <button type="button" className="dashboard-quick" onClick={() => selectSection('payments')}>
+                <strong>الاشتراك والدفع</strong>
+                <span>حالة اشتراكك وطلبات الدفع</span>
+              </button>
+            </nav>
+          )}
           <div className="dashboard-section-heading">
             <div>
               <h3>ملفات أطفالك</h3>
@@ -3134,20 +3173,24 @@ export default function ParentDashboard({
           </label>
         )}
         <nav className="dashboard-nav" id="parent-dashboard-navigation" aria-label="أقسام لوحة الأسرة">
-          {sections.map((item) => (
-            <button
-              type="button"
-              className={section === item.id ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
-              aria-current={section === item.id ? 'page' : undefined}
-              key={item.id}
-              onClick={() => {
-                selectSection(item.id);
-                setMobileMenuOpen(false);
-              }}
-            >
-              <span className="parent-dashboard__nav-icon"><DashboardNavIcon name={item.icon} /></span>
-              {item.label}
-            </button>
+          {sections.map((item, index) => (
+            <Fragment key={item.id}>
+              {sectionGroups[item.id] !== sectionGroups[sections[index - 1]?.id] && (
+                <span className="dashboard-nav__group" aria-hidden="true">{sectionGroups[item.id]}</span>
+              )}
+              <button
+                type="button"
+                className={section === item.id ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
+                aria-current={section === item.id ? 'page' : undefined}
+                onClick={() => {
+                  selectSection(item.id);
+                  setMobileMenuOpen(false);
+                }}
+              >
+                <span className="parent-dashboard__nav-icon"><DashboardNavIcon name={item.icon} /></span>
+                {item.label}
+              </button>
+            </Fragment>
           ))}
         </nav>
         <p className="parent-dashboard__sidebar-note">حجز الأخصائي اختياري، ويمكنك استخدام الألعاب التعليمية دون موعد.</p>

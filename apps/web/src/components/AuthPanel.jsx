@@ -636,11 +636,7 @@ export default function AuthPanel({ standaloneDashboard = false, standaloneAdmin
                 />
               </Suspense>
             ) : <>
-              <div className="family-page__title">
-                <span className="dashboard-eyebrow">مساحة الأسرة</span>
-                <h1>لوحة الأسرة</h1>
-                <p>إدارة ملفات أطفالك ومتابعة الأنشطة المسجلة في صفحة مستقلة.</p>
-              </div>
+              <h1 className="visually-hidden">لوحة الأسرة</h1>
               <Suspense fallback={<LoadingState compact message="بنجهز مساحة الأسرة…" />}>
                 <ParentDashboard
                   user={user}
