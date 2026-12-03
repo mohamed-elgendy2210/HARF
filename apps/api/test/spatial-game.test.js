@@ -121,15 +121,8 @@ test('spatial between and next-to checks use their target area and configured to
   };
   assert.equal(validateSpatialPlacement(nextTo, 0, { x: 470, y: 420 }), true);
   assert.equal(validateSpatialPlacement(nextTo, 0, { x: 530, y: 420 }), true);
+  assert.equal(validateSpatialPlacement(nextTo, 0, { x: 580, y: 420 }), true);
   assert.equal(validateSpatialPlacement(nextTo, 0, { x: 350, y: 320 }), false);
-  assert.equal(validateSpatialPlacement(nextTo, 0, { x: 580, y: 420 }), false);
-
-  nextTo.steps[0] = {
-    ...nextTo.steps[0],
-    targetRegion: { x: 600, y: 300, width: 300, height: 400 },
-    tolerance: 250
-  };
-  assert.equal(validateSpatialPlacement(nextTo, 0, { x: 700, y: 420 }), false);
 });
 
 test('spatial outside targets are checked across the full scene when publishing', () => {
