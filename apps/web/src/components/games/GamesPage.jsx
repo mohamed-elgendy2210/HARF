@@ -773,6 +773,7 @@ function GamePlay({ gameId }) {
                         isTrial={isTrial}
                         isAdminPreview={isAdminPreview}
                         initialStepIndex={isAdminPreview ? previewStepIndex : 0}
+                        accessMode={accessMode}
                         onCompanionState={setSpatialCompanionState}
                         onStepComplete={(stepIndex) => setAnswerResults((current) => {
                           const next = [...current];
