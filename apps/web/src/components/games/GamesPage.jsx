@@ -286,6 +286,10 @@ function GamePlay({ gameId }) {
     () => new URLSearchParams(window.location.search).get('preview') ?? '',
     []
   );
+  const previewStepIndex = useMemo(() => {
+    const stepIndex = Number(new URLSearchParams(window.location.search).get('step'));
+    return Number.isInteger(stepIndex) && stepIndex >= 0 ? stepIndex : 0;
+  }, []);
   const startedAt = useRef(0);
   const submissionId = useRef('');
   const completionRequestInFlight = useRef(false);
@@ -344,7 +348,8 @@ function GamePlay({ gameId }) {
             ? `/api/v1/admin/games/${encodeURIComponent(gameId)}/preview`
             : `/api/v1/games/${encodeURIComponent(gameId)}${accessMode === 'all' && requestedChildId
               ? `?childId=${encodeURIComponent(requestedChildId)}&accessMode=all`
-              : ''}`
+              : ''}`,
+          isAdminPreview ? { cache: 'no-store' } : undefined
         );
         if (!active) return;
         setGame(loadedGame);
@@ -767,6 +772,7 @@ function GamePlay({ gameId }) {
                         muted={muted}
                         isTrial={isTrial}
                         isAdminPreview={isAdminPreview}
+                        initialStepIndex={isAdminPreview ? previewStepIndex : 0}
                         onCompanionState={setSpatialCompanionState}
                         onStepComplete={(stepIndex) => setAnswerResults((current) => {
                           const next = [...current];

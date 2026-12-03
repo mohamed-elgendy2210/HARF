@@ -57,7 +57,13 @@ function MediaSelect({ label, assets, kind, value, onChange, required = false })
   );
 }
 
-export default function AdminSpatialEditor({ value, assets, onChange, disabled = false }) {
+export default function AdminSpatialEditor({
+  value,
+  assets,
+  onChange,
+  onSceneStepChange,
+  disabled = false
+}) {
   const [selectedId, setSelectedId] = useState(value.scene.objects.find(({ movable }) => movable)?.id ?? '');
   const [previewPositions, setPreviewPositions] = useState(() => initialSpatialPositions(value));
   const [previewMode, setPreviewMode] = useState(false);
@@ -70,6 +76,9 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
   useEffect(() => {
     setSceneStepIndex((current) => Math.min(current, value.steps.length - 1));
   }, [value.steps.length]);
+  useEffect(() => {
+    onSceneStepChange?.(sceneStepIndex);
+  }, [onSceneStepChange, sceneStepIndex]);
   const currentStep = value.steps[sceneStepIndex] ?? value.steps[0];
   const movableObjects = value.scene.objects.filter(({ movable }) => movable);
   const staticObjects = value.scene.objects.filter(({ movable }) => !movable);

@@ -16,6 +16,7 @@ export default function SpatialGameActivity({
   muted,
   isTrial,
   isAdminPreview = false,
+  initialStepIndex = 0,
   accessMode = 'path',
   onCompanionState,
   onStepComplete,
@@ -24,7 +25,9 @@ export default function SpatialGameActivity({
   const spatial = game.spatial;
   const [positions, setPositions] = useState(() => initialSpatialPositions(spatial));
   const positionsRef = useRef(positions);
-  const [stepIndex, setStepIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(() => (
+    clamp(initialStepIndex, 0, Math.max(0, spatial.steps.length - 1))
+  ));
   const [selectedObjectId, setSelectedObjectId] = useState('');
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState('');

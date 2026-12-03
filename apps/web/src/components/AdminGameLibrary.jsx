@@ -191,6 +191,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
   const [trialGameIds, setTrialGameIds] = useState([]);
   const [savedTrialGameIds, setSavedTrialGameIds] = useState([]);
   const [selectedGameId, setSelectedGameId] = useState('');
+  const [previewStepIndex, setPreviewStepIndex] = useState(0);
   const [content, setContent] = useState(emptyContent);
   const [newGameId, setNewGameId] = useState('');
   const [newGameTemplate, setNewGameTemplate] = useState('multiple-choice');
@@ -953,6 +954,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                   value={content.spatial ?? createSpatialDraft()}
                   assets={assets}
                   onChange={(spatial) => updateContentField('spatial', spatial)}
+                  onSceneStepChange={setPreviewStepIndex}
                   disabled={busy}
                 />
               ) : content.template === 'picture-matching' ? (
@@ -1218,7 +1220,13 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
               <div className="admin-library__actions">
                 <button type="submit" className="button button--outline" disabled={busy}>حفظ المسودة</button>
                 <button type="button" className="button button--outline" disabled={busy}
-                  onClick={() => window.open(`/games/${encodeURIComponent(selectedGame.gameId)}?preview=admin`, '_blank', 'noopener,noreferrer')}>
+                  onClick={() => window.open(
+                    `/games/${encodeURIComponent(selectedGame.gameId)}?preview=admin${content.template === 'spatial-relationships'
+                      ? `&step=${previewStepIndex}`
+                      : ''}`,
+                    '_blank',
+                    'noopener,noreferrer'
+                  )}>
                   معاينة المسودة
                 </button>
                 <button type="button" className="button button--primary" disabled={busy} onClick={() => void publishGame()}>
