@@ -51,10 +51,9 @@ export default function SpatialScene({
       )}
       {showTarget && targetRegion && (
         <div
-          className={`spatial-scene__target${onTargetPointerDown ? ' is-draggable' : ''}`}
+          className="spatial-scene__target"
           role={onTargetPointerDown ? 'group' : undefined}
-          tabIndex={onTargetPointerDown ? 0 : undefined}
-          aria-label={onTargetPointerDown ? 'منطقة الهدف، اسحبها أو حرّكها بالأسهم' : undefined}
+          aria-label={onTargetPointerDown ? 'منطقة الهدف' : undefined}
           aria-hidden={onTargetPointerDown ? undefined : 'true'}
           style={{
             left: `${targetRegion.x / 10}%`,
@@ -62,9 +61,14 @@ export default function SpatialScene({
             width: `${targetRegion.width / 10}%`,
             height: `${targetRegion.height / 10}%`
           }}
-          onPointerDown={onTargetPointerDown}
-          onKeyDown={onTargetKeyDown}
-        />
+        >
+          {onTargetPointerDown && (
+            <button type="button" className="spatial-scene__target-handle"
+              aria-label="اسحب لتحريك منطقة الهدف أو استخدم أسهم لوحة المفاتيح"
+              onPointerDown={onTargetPointerDown}
+              onKeyDown={onTargetKeyDown}>✥</button>
+          )}
+        </div>
       )}
       {spatial.scene.objects.map((item) => {
         const position = positions?.[item.id] ?? item;

@@ -8181,7 +8181,7 @@ summary:focus-visible {
 
 .spatial-scene__target {
   position: absolute;
-  z-index: 30;
+  z-index: 1000;
   border: 3px dashed #1e9b71;
   border-radius: 16px;
   background: rgb(83 206 156 / 19%);
@@ -8190,19 +8190,39 @@ summary:focus-visible {
   animation: spatial-hint-pulse 1.7s ease-in-out infinite;
 }
 
-.spatial-scene__target.is-draggable {
+.spatial-scene__target-handle {
+  position: absolute;
+  top: 4px;
+  right: 50%;
+  display: grid;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  transform: translateX(50%);
+  border: 1px solid #087c72;
+  border-radius: 8px;
+  color: #fff;
+  background: #087c72;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 22%);
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
+  user-select: none;
+  z-index: 1;
 }
 
-.spatial-scene__target.is-draggable:active {
+.spatial-scene__target-handle:active {
   cursor: grabbing;
 }
 
-.spatial-scene__target.is-draggable:focus-visible {
+.spatial-scene__target-handle:focus-visible {
   outline: 3px solid #e29b26;
   outline-offset: 3px;
+}
+
+.spatial-scene__target-handle:hover {
+  background: #075f58;
 }
 
 .spatial-scene__object {

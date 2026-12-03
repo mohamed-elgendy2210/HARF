@@ -344,7 +344,7 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
           <div className="admin-spatial-editor__scene-step-caption" aria-live="polite">
             <strong>الخطوة {sceneStepIndex + 1} من {value.steps.length}</strong>
             <span>{currentStep?.instruction || 'لا توجد تعليمة لهذه الخطوة'}</span>
-            <small>اسحب الإطار الأخضر لتحريكه، واستخدم السهمين لمعاينة الخطوات الأخرى.</small>
+            <small>اسحب مقبض الإطار الأخضر لتحريكه، واستخدم السهمين لمعاينة الخطوات الأخرى.</small>
           </div>
           <button type="button" className="admin-spatial-editor__scene-step-button"
             aria-label="عرض الخطوة التالية في المشهد"
