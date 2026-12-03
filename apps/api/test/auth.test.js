@@ -3937,6 +3937,9 @@ test('administrator game library verifies uploads and publishes immutable game v
   const replacementUrl = (await (await request('/games/managed-content-test')).json()).game.questions[0].promptImageUrl;
   assert.ok(replacementUrl.startsWith(`/api/v1/media/${asset.id}?v=`));
   assert.ok(Number.isInteger(Number(replacementUrl.split('?v=')[1])));
+  const cachedReplacement = await request(replacementUrl.replace(/^\/api\/v1/, ''));
+  assert.equal(cachedReplacement.status, 200);
+  assert.equal(cachedReplacement.headers.get('cache-control'), 'public, max-age=31536000, immutable');
   assert.equal((await (await request('/admin/games', { cookie: adminCookie, csrfToken })).json())
     .games.find(({ gameId }) => gameId === 'managed-content-test').draftContent.questions[0].promptImageAssetId,
   replacementAsset.id);

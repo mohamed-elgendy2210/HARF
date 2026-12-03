@@ -456,7 +456,7 @@ export class GameLibraryService {
         companion: version.content.companion,
         companionAnimal: version.content.companionAnimal,
         companionAnimalImageUrl: image && availableImages.get(String(image._id ?? image.id))
-          ? `/api/v1/media/${String(image._id ?? image.id)}`
+          ? publicAssetUrl(assetsById, companionImageAssetId, 'image')
           : null,
         template: version.content.template ?? 'multiple-choice',
         access: trialGameIds.includes(gameId) ? 'trial' : 'parent',

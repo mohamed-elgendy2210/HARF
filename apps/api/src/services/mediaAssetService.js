@@ -437,7 +437,11 @@ export class MediaAssetService {
     if (verified.mimeType !== asset.mimeType) {
       throw new AppError(500, 'MEDIA_FILE_INVALID', 'The stored media file does not match its verified metadata.');
     }
-    return { buffer, asset: serializeAsset(asset, { includeUrl: false }) };
+    return {
+      buffer,
+      asset: serializeAsset(asset, { includeUrl: false }),
+      updatedAt: asset.updatedAt
+    };
   }
 
   async isAvailable(asset) {

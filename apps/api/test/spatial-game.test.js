@@ -241,6 +241,44 @@ test('spatial publishing requires playable image assets and returns safe asset U
   assert.equal(playable.spatial.scene.objects[0].imageUrl, `/api/v1/media/${imageIds[0]}`);
 });
 
+test('public game card media URLs include the asset update version', async () => {
+  const assetId = '000000000000000000000001';
+  const updatedAt = new Date('2026-01-02T03:04:05.000Z');
+  const repository = {
+    async listPublishedDefinitionsByIds() {
+      return [{ gameId: 'versioned-card', publishedVersion: 1 }];
+    },
+    async getSetting() {
+      return { value: [] };
+    },
+    async listVersionsForDefinitions() {
+      return [{
+        gameId: 'versioned-card',
+        version: 1,
+        content: {
+          title: 'لعبة تجريبية',
+          description: '',
+          companion: 'حرف',
+          companionAnimal: '🐢',
+          companionAnimalImageAssetId: assetId,
+          questions: []
+        }
+      }];
+    },
+    async findAssetsByIds() {
+      return [{ id: assetId, kind: 'image', active: true, updatedAt }];
+    }
+  };
+  const service = new GameLibraryService({
+    repository,
+    mediaAssetService: { async isAvailable() { return true; } }
+  });
+
+  const [game] = await service.getPublicGamesByIds(['versioned-card']);
+
+  assert.equal(game.companionAnimalImageUrl, `/api/v1/media/${assetId}?v=${updatedAt.getTime()}`);
+});
+
 test('server scores spatial progress from validated placement receipts, not client scores', async () => {
   const parentUserId = 'parent-id';
   const childId = 'child-id';

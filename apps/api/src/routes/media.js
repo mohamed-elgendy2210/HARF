@@ -2,6 +2,9 @@ import { Router } from 'express';
 import { validate } from '../middleware/validate.js';
 import { assetIdSchema } from '../validation/gameLibrary.js';
 
+const SHORT_CACHE_CONTROL = 'public, max-age=3600';
+const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
 function sendAsset(request, response, result, { cacheControl = 'private, no-store' } = {}) {
   const { buffer } = result;
   const range = request.headers.range;
@@ -44,7 +47,11 @@ export function createMediaRouter({ gameLibraryService }) {
         response.status(404).json({ error: { code: 'ASSET_NOT_FOUND', message: 'The media asset was not found.' } });
         return;
       }
-      sendAsset(request, response, result, { cacheControl: 'public, max-age=3600' });
+      const updatedAt = new Date(result.updatedAt).getTime();
+      const hasCurrentVersion = Number.isFinite(updatedAt) && request.query.v === String(updatedAt);
+      sendAsset(request, response, result, {
+        cacheControl: hasCurrentVersion ? IMMUTABLE_CACHE_CONTROL : SHORT_CACHE_CONTROL
+      });
     } catch (error) {
       next(error);
     }
