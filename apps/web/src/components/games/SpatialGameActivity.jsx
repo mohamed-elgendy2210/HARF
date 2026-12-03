@@ -99,6 +99,36 @@ export default function SpatialGameActivity({
     });
   };
 
+  const playFeedbackAudio = (event) => {
+    const audioUrl = game.assets?.[event]?.audioUrl;
+    if (muted || !audioUrl) return Promise.resolve(false);
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (played) => {
+        if (settled) return;
+        settled = true;
+        resolve(played);
+      };
+
+      try {
+        stopGameAudio();
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        playGameAudio(audioUrl, (state) => {
+          if (state === 'ended') finish(true);
+          if (state === 'error') {
+            setError('تعذر تشغيل صوت الاستجابة.');
+            finish(false);
+          }
+          if (state === 'stopped') finish(false);
+        }, { volume });
+      } catch (playbackError) {
+        setError(playbackError instanceof Error ? playbackError.message : 'تعذر تشغيل صوت الاستجابة.');
+        finish(false);
+      }
+    });
+  };
+
   const pointInScene = (event) => {
     const scene = sceneRef.current?.querySelector('.spatial-scene');
     const rect = scene?.getBoundingClientRect();
@@ -124,6 +154,7 @@ export default function SpatialGameActivity({
         setIncorrectByStep((current) => ({ ...current, [stepIndex]: (current[stepIndex] ?? 0) + 1 }));
         setFeedback(stepIncorrectCount === 0 ? 'حاول مرة تانية، أنت قريب!' : 'اسمع التعليمة مرة أخرى وحاول من جديد.');
         onCompanionState('encouragement');
+        await playFeedbackAudio('encouragement');
         if (stepIncorrectCount === 1) speakInstruction();
         return;
       }
@@ -132,17 +163,21 @@ export default function SpatialGameActivity({
       setFeedback('ممتاز! حطيتها في المكان الصحيح!');
       onCompanionState('correct');
       onStepComplete(stepIndex);
+      const feedbackAudioPlayed = await playFeedbackAudio('correct');
       if (stepIndex + 1 === spatial.steps.length) {
-        window.setTimeout(onComplete, 500);
+        if (feedbackAudioPlayed) onComplete();
+        else window.setTimeout(onComplete, 500);
       } else {
-        window.setTimeout(() => {
+        const advanceStep = () => {
           setStepIndex((current) => current + 1);
           setFeedback('');
           onCompanionState('listening');
           setShowHint(false);
           setShowDemonstration(false);
           setHintRecorded(false);
-        }, 700);
+        };
+        if (feedbackAudioPlayed) advanceStep();
+        else window.setTimeout(advanceStep, 700);
       }
     } catch (requestError) {
       setError(requestError.message);
