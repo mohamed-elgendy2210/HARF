@@ -527,10 +527,13 @@ function GamePlay({ gameId }) {
       const totalQuestions = game.template === 'spatial-relationships'
         ? game.spatial.steps.length
         : game.questions.length;
+      const correctCount = game.template === 'spatial-relationships'
+        ? totalQuestions
+        : answerResults.filter(Boolean).length;
       setCompletion({
-        correctCount: answerResults.filter(Boolean).length,
+        correctCount,
         totalQuestions,
-        scorePercent: Math.round((answerResults.filter(Boolean).length / totalQuestions) * 100),
+        scorePercent: Math.round((correctCount / totalQuestions) * 100),
         companion: game.companion,
         companionAnimal: game.companionAnimal,
         instructions: game.instructions,
