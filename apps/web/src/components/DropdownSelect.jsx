@@ -64,6 +64,12 @@ export default function DropdownSelect({
     ? options.filter((option) => option.label.toLocaleLowerCase().includes(queryNorm))
     : options;
 
+  const isSearchable = searchable === true || (searchable === 'auto' && options.length >= 8);
+  const queryNorm = query.trim().toLocaleLowerCase();
+  const visibleOptions = queryNorm
+    ? options.filter((option) => option.label.toLocaleLowerCase().includes(queryNorm))
+    : options;
+
   useEffect(() => {
     if (!open) return undefined;
     const handleOutsidePointer = (event) => {
