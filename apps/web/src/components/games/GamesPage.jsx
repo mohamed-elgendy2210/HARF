@@ -438,6 +438,12 @@ function GamePlay({ gameId }) {
   const feedbackAudioUrl = feedback
     ? game?.assets?.[feedback.correct ? 'correct' : 'encouragement']?.audioUrl
     : null;
+  const companionAssetEvent = feedback
+    ? feedback.correct ? 'correct' : 'encouragement'
+    : game?.template === 'spatial-relationships'
+      && ['correct', 'encouragement'].includes(spatialCompanionState)
+      ? spatialCompanionState
+      : 'listening';
   const companionState = feedback
     ? feedback.correct ? 'correct' : 'encouragement'
     : submittingAnswer ? 'thinking'
@@ -744,9 +750,9 @@ function GamePlay({ gameId }) {
                   name={game.companion}
                   state={started ? companionState : 'welcome'}
                   imageUrl={started
-                    ? game.assets?.[feedback?.correct ? 'correct' : feedback ? 'encouragement' : 'listening']?.imageUrl
+                    ? game.assets?.[companionAssetEvent]?.imageUrl
                     : game.assets?.welcome?.imageUrl}
-                  animationUrl={game.assets?.[feedback?.correct ? 'correct' : feedback ? 'encouragement' : 'listening']?.animationUrl}
+                  animationUrl={started ? game.assets?.[companionAssetEvent]?.animationUrl : undefined}
                 />
                 <div className="game-stage__content" key={started ? questionIndex : 'welcome'}>
                     <GameBackgroundAudio

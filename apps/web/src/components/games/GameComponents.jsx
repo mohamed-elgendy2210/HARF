@@ -80,7 +80,9 @@ export function GameCompanion({ animal, animalImageUrl, name, state = 'idle', im
   return (
     <div className={`game-companion game-companion--${state}`} role="status" aria-live="polite">
       <div className="game-companion__figure">
-        {imageUrl
+        {animationUrl
+          ? <img key={`${state}-${animationUrl}`} className="game-companion__asset" src={getApiUrl(animationUrl)} alt="" />
+          : imageUrl
           ? <img className="game-companion__asset" src={getApiUrl(imageUrl)} alt="" />
           : <HarfMascot expression={expression} className="game-companion__mascot" />}
         {animalImageUrl
