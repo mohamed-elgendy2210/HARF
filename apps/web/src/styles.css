@@ -8181,7 +8181,7 @@ summary:focus-visible {
 
 .spatial-scene__target {
   position: absolute;
-  z-index: 20;
+  z-index: 30;
   border: 3px dashed #1e9b71;
   border-radius: 16px;
   background: rgb(83 206 156 / 19%);
