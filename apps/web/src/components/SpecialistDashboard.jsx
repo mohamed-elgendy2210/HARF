@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import { displayNameOrFallback } from '../lib/displayName.js';
 import { usePolling } from '../lib/usePolling.js';
-import DropdownSelect from '../../../../Ref/DropdownSelect.jsx';
+import DropdownSelect from './DropdownSelect.jsx';
 import NotificationCenter from './NotificationCenter.jsx';
 import NotificationBell from './NotificationBell.jsx';
 import AppointmentMeeting, { AppointmentJoinButton } from './appointments/AppointmentMeeting.jsx';
@@ -45,9 +45,8 @@ const sessionReportFields = [
   { key: 'nextSessionPlan', label: 'خطة الجلسة القادمة', rows: 3 }
 ];
 
-function blankSessionReport(report) {
-  const source = report ?? {};
-  return Object.fromEntries(sessionReportFields.map(({ key }) => [key, source[key] ?? '']));
+function blankSessionReport(report = {}) {
+  return Object.fromEntries(sessionReportFields.map(({ key }) => [key, report[key] ?? '']));
 }
 
 function timeAtMinuteOfDay(totalMinutes) {
@@ -1158,8 +1157,6 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                               {appointment.parentProgressReport?.status === 'draft' ? 'تعديل مسودة التقرير' : 'إعداد تقرير الجلسة'}
                             </button>
                             {reportAppointmentId === appointment.id && (
-                              <div className="specialist-session-report__overlay" role="dialog" aria-modal="true"
-                                aria-label={`تقرير الجلسة · ${appointment.childName || 'ملف الطفل'}`}>
                               <div className="specialist-session-report__editor">
                                 <header className="specialist-session-report__editor-heading">
                                   <div>
@@ -1215,7 +1212,6 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                                     disabled={Boolean(busyReportId)}
                                     onClick={() => setReportAppointmentId('')}>إغلاق</button>
                                 </div>
-                              </div>
                               </div>
                             )}
                           </>
