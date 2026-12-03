@@ -79,7 +79,8 @@ export function validateSpatialPlacement(spatial, stepIndex, position) {
     case 'behind':
       return withinRegion && movable.layer < target.layer;
     case 'next-to':
-      return withinRegion && distanceBetween(moved, target) <= step.tolerance;
+      return withinRegion && !overlaps(moved, target)
+        && distanceBetween(moved, target) <= step.tolerance;
     case 'between': {
       if (!withinRegion || !secondTarget) return false;
       const first = bounds(target);

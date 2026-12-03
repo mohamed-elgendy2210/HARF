@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import DropdownSelect from '../DropdownSelect.jsx';
 import SpatialScene, { initialSpatialPositions } from './SpatialScene.jsx';
+import { suggestNextToTargetRegion } from './spatialEditorGeometry.js';
 
 const relations = [
   ['inside', 'داخل'],
@@ -109,6 +110,7 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
     if (value.steps.length >= 20 || movableObjects.length === 0 || staticObjects.length === 0) return;
     const movable = movableObjects[0];
     const target = staticObjects[0];
+    const tolerance = 60;
     update({
       steps: [...value.steps, {
         id: ids('step'),
@@ -118,8 +120,8 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
         relationship: 'next-to',
         targetObjectId: target.id,
         secondTargetObjectId: null,
-        targetRegion: { x: 400, y: 500, width: 150, height: 170 },
-        tolerance: 60
+        targetRegion: suggestNextToTargetRegion(movable, target, tolerance),
+        tolerance
       }]
     });
   };
@@ -136,6 +138,14 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
       ? { ...item, targetRegion: { ...item.targetRegion, [key]: Math.round(Number(nextValue)) } }
       : item);
     update({ steps });
+  };
+
+  const suggestStepRegion = (index, step) => {
+    const movable = value.scene.objects.find(({ id }) => id === step.movableObjectId);
+    const target = value.scene.objects.find(({ id }) => id === step.targetObjectId);
+    if (!movable || !target) return;
+    updateStep(index, 'targetRegion',
+      suggestNextToTargetRegion(movable, target, step.tolerance));
   };
 
   const moveStep = (index, offset) => {
@@ -355,6 +365,11 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
               </label>
             </div>
             <div className="admin-spatial-editor__actions">
+              {step.relationship === 'next-to' && (
+                <button type="button" className="button button--small button--outline"
+                  disabled={!step.targetObjectId || !step.movableObjectId}
+                  onClick={() => suggestStepRegion(index, step)}>اقتراح منطقة بجوار المرجع</button>
+              )}
               <button type="button" className="button button--small button--outline"
                 disabled={index === 0} onClick={() => moveStep(index, -1)}>تحريك لأعلى</button>
               <button type="button" className="button button--small button--outline"
