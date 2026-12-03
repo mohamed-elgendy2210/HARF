@@ -61,16 +61,23 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
   const [selectedId, setSelectedId] = useState(value.scene.objects.find(({ movable }) => movable)?.id ?? '');
   const [previewPositions, setPreviewPositions] = useState(() => initialSpatialPositions(value));
   const [previewMode, setPreviewMode] = useState(false);
+  const [sceneStepIndex, setSceneStepIndex] = useState(0);
   const sceneRef = useRef(null);
   const dragRef = useRef(null);
   useEffect(() => {
     setPreviewPositions(initialSpatialPositions(value));
   }, [value.scene.objects]);
-  const currentStep = value.steps[0];
+  useEffect(() => {
+    setSceneStepIndex((current) => Math.min(current, value.steps.length - 1));
+  }, [value.steps.length]);
+  const currentStep = value.steps[sceneStepIndex] ?? value.steps[0];
   const movableObjects = value.scene.objects.filter(({ movable }) => movable);
   const staticObjects = value.scene.objects.filter(({ movable }) => !movable);
   const images = assets.filter((asset) => asset.kind === 'image' && asset.active && asset.available !== false);
   const update = (patch) => onChange({ ...value, ...patch });
+  useEffect(() => {
+    if (currentStep?.movableObjectId) setSelectedId(currentStep.movableObjectId);
+  }, [currentStep?.movableObjectId]);
 
   const updateObject = (index, key, nextValue) => {
     const objects = value.scene.objects.map((item, current) => current === index
@@ -124,6 +131,7 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
         tolerance
       }]
     });
+    setSceneStepIndex(value.steps.length);
   };
 
   const updateStep = (index, key, nextValue) => {
@@ -255,7 +263,7 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
           <SpatialScene
             spatial={displaySpatial}
             positions={previewMode ? previewPositions : null}
-            activeObjectId={{ objectId: selectedId, stepIndex: 0 }}
+            activeObjectId={{ objectId: currentStep?.movableObjectId, stepIndex: sceneStepIndex }}
             selectedObjectId={selectedId}
             targetRegion={currentStep?.targetRegion}
             showTarget={!previewMode}
@@ -266,6 +274,31 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
             onObjectClick={(_event, item) => setSelectedId(item.id)}
             onSceneClick={() => {}}
           />
+        </div>
+        <div className="admin-spatial-editor__scene-steps" role="group" aria-label="معاينة خطوات المشهد">
+          <button type="button" className="admin-spatial-editor__scene-step-button"
+            aria-label="عرض الخطوة السابقة في المشهد"
+            disabled={sceneStepIndex <= 0}
+            onClick={() => {
+              setPreviewMode(false);
+              setSceneStepIndex((current) => Math.max(0, current - 1));
+            }}>
+            →
+          </button>
+          <div className="admin-spatial-editor__scene-step-caption" aria-live="polite">
+            <strong>الخطوة {sceneStepIndex + 1} من {value.steps.length}</strong>
+            <span>{currentStep?.instruction || 'لا توجد تعليمة لهذه الخطوة'}</span>
+            <small>استخدم السهمين لمعاينة منطقة الإجابة لكل خطوة.</small>
+          </div>
+          <button type="button" className="admin-spatial-editor__scene-step-button"
+            aria-label="عرض الخطوة التالية في المشهد"
+            disabled={sceneStepIndex >= value.steps.length - 1}
+            onClick={() => {
+              setPreviewMode(false);
+              setSceneStepIndex((current) => Math.min(value.steps.length - 1, current + 1));
+            }}>
+            ←
+          </button>
         </div>
       </div>
       {!images.length && <p className="admin-library__question-warning" role="alert">ارفع صورًا نشطة إلى مكتبة الوسائط أولًا لإضافتها إلى المشهد.</p>}

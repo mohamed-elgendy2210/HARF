@@ -8382,6 +8382,63 @@ summary:focus-visible {
   cursor: move;
 }
 
+.admin-spatial-editor__scene-steps {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 4px 2px;
+  text-align: center;
+}
+
+.admin-spatial-editor__scene-step-button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid #b8d7ce;
+  border-radius: 50%;
+  color: #145851;
+  background: #fff;
+  box-shadow: 0 3px 8px rgb(26 72 67 / 10%);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, transform 140ms ease;
+}
+
+.admin-spatial-editor__scene-step-button:not(:disabled):hover {
+  transform: translateY(-1px);
+  color: #fff;
+  background: #087c72;
+}
+
+.admin-spatial-editor__scene-step-button:focus-visible {
+  outline: 3px solid #e29b26;
+  outline-offset: 3px;
+}
+
+.admin-spatial-editor__scene-step-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-spatial-editor__scene-step-caption {
+  display: grid;
+  gap: 3px;
+  color: #145851;
+}
+
+.admin-spatial-editor__scene-step-caption span {
+  color: #667a75;
+  font-size: 13px;
+}
+
+.admin-spatial-editor__scene-step-caption small {
+  color: #71847f;
+  font-size: 12px;
+}
+
 @keyframes spatial-hint-pulse {
   50% { background: rgb(83 206 156 / 31%); }
 }
@@ -8409,6 +8466,15 @@ summary:focus-visible {
   .admin-spatial-editor__toolbar {
     grid-template-columns: 1fr;
     justify-items: start;
+  }
+
+  .admin-spatial-editor__scene-steps {
+    gap: 8px;
+  }
+
+  .admin-spatial-editor__scene-step-button {
+    width: 36px;
+    height: 36px;
   }
 }
 
