@@ -32,6 +32,7 @@ export default function DropdownSelect({
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
   className = '',
+  searchable = 'auto',
   ...selectProps
 }) {
   const generatedId = useId();
@@ -47,18 +48,27 @@ export default function DropdownSelect({
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [invalid, setInvalid] = useState(false);
+  const [query, setQuery] = useState('');
   const [popupStyle, setPopupStyle] = useState(null);
   const wrapperRef = useRef(null);
   const triggerRef = useRef(null);
   const selectRef = useRef(null);
   const listboxRef = useRef(null);
+  const popupRef = useRef(null);
+  const searchRef = useRef(null);
   const typeaheadRef = useRef('');
   const typeaheadTimerRef = useRef(null);
+
+  const isSearchable = searchable === true || (searchable === 'auto' && options.length >= 8);
+  const queryNorm = query.trim().toLocaleLowerCase();
+  const visibleOptions = queryNorm
+    ? options.filter((option) => option.label.toLocaleLowerCase().includes(queryNorm))
+    : options;
 
   useEffect(() => {
     if (!open) return undefined;
     const handleOutsidePointer = (event) => {
-      if (!wrapperRef.current?.contains(event.target) && !listboxRef.current?.contains(event.target)) {
+      if (!wrapperRef.current?.contains(event.target) && !popupRef.current?.contains(event.target)) {
         setOpen(false);
       }
     };
@@ -102,8 +112,10 @@ export default function DropdownSelect({
   }, [open]);
 
   useEffect(() => {
-    if (open) listboxRef.current?.focus();
-  }, [open]);
+    if (!open) return;
+    if (isSearchable) searchRef.current?.focus();
+    else listboxRef.current?.focus();
+  }, [open, isSearchable]);
 
   useEffect(() => {
     selectRef.current?.setCustomValidity(
@@ -115,17 +127,18 @@ export default function DropdownSelect({
     if (typeaheadTimerRef.current) clearTimeout(typeaheadTimerRef.current);
   }, []);
 
-  const firstEnabledIndex = () => options.findIndex((option) => !option.disabled);
+  const firstEnabledIndex = () => visibleOptions.findIndex((option) => !option.disabled);
   const lastEnabledIndex = () => {
-    for (let index = options.length - 1; index >= 0; index -= 1) {
-      if (!options[index].disabled) return index;
+    for (let index = visibleOptions.length - 1; index >= 0; index -= 1) {
+      if (!visibleOptions[index].disabled) return index;
     }
     return -1;
   };
 
   const openListbox = (edge = 'selected') => {
     if (disabled) return;
-    const selectedIndex = options.findIndex((option) => String(option.value) === selectedValue && !option.disabled);
+    setQuery('');
+    const selectedIndex = visibleOptions.findIndex((option) => String(option.value) === selectedValue && !option.disabled);
     setActiveIndex(edge === 'first'
       ? firstEnabledIndex()
       : edge === 'last'
@@ -147,10 +160,11 @@ export default function DropdownSelect({
   };
 
   const moveActive = (direction) => {
+    if (visibleOptions.length === 0) return;
     let next = activeIndex;
-    for (let count = 0; count < options.length; count += 1) {
-      next = (next + direction + options.length) % options.length;
-      if (!options[next].disabled) {
+    for (let count = 0; count < visibleOptions.length; count += 1) {
+      next = (next + direction + visibleOptions.length) % visibleOptions.length;
+      if (!visibleOptions[next].disabled) {
         setActiveIndex(next);
         return;
       }
@@ -169,9 +183,11 @@ export default function DropdownSelect({
       setActiveIndex(lastEnabledIndex());
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      selectOption(options[activeIndex]);
+      selectOption(visibleOptions[activeIndex]);
     } else if (event.key === 'Tab') {
       setOpen(false);
+    } else if (isSearchable) {
+      // typing happens in the search input; no typeahead here
     } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
       typeaheadRef.current += event.key.toLocaleLowerCase();
       const match = options.findIndex((option) =>
@@ -185,8 +201,52 @@ export default function DropdownSelect({
     }
   };
 
+  const handleSearchChange = (event) => {
+    setQuery(event.target.value);
+    setActiveIndex(-1);
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (activeIndex < 0) {
+        setActiveIndex(event.key === 'ArrowDown' ? firstEnabledIndex() : lastEnabledIndex());
+      } else {
+        moveActive(event.key === 'ArrowDown' ? 1 : -1);
+      }
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const target = activeIndex >= 0 ? visibleOptions[activeIndex] : visibleOptions[firstEnabledIndex()];
+      selectOption(target);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setOpen(false);
+      triggerRef.current?.focus();
+    } else if (event.key === 'Tab') {
+      setOpen(false);
+    }
+  };
+
   const listbox = open && popupStyle ? createPortal(
-    <ul
+    <div
+      className="dropdown-select__popup"
+      ref={popupRef}
+      style={{ left: popupStyle.left, width: popupStyle.width, top: popupStyle.top }}
+      dir={dir}
+    >
+      {isSearchable && (
+        <input
+          ref={searchRef}
+          type="text"
+          className="dropdown-select__search"
+          placeholder="اكتب للبحث في القائمة…"
+          value={query}
+          onChange={handleSearchChange}
+          onKeyDown={handleSearchKeyDown}
+          aria-label="بحث في القائمة"
+        />
+      )}
+      <ul
       id={listboxId}
       className="dropdown-select__listbox"
       role="listbox"
@@ -196,10 +256,13 @@ export default function DropdownSelect({
       dir={dir}
       ref={listboxRef}
       tabIndex={-1}
-      style={popupStyle}
+      style={{ maxHeight: popupStyle.maxHeight }}
       onKeyDown={handleListboxKeyDown}
     >
-      {options.map((option, index) => (
+      {visibleOptions.length === 0 && (
+        <li className="dropdown-select__empty">لا توجد نتائج مطابقة</li>
+      )}
+      {visibleOptions.map((option, index) => (
         <li
           id={`${listboxId}-option-${index}`}
           className={[
@@ -223,7 +286,8 @@ export default function DropdownSelect({
           )}
         </li>
       ))}
-    </ul>,
+    </ul>
+    </div>,
     document.body
   ) : null;
 
