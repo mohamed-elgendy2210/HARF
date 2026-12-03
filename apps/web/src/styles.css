@@ -8323,7 +8323,8 @@ summary:focus-visible {
 }
 
 .admin-spatial-editor__toolbar p,
-.admin-spatial-editor__coordinates {
+.admin-spatial-editor__coordinates,
+.admin-spatial-editor__position-hint {
   margin: 4px 0 0;
   color: #667a75;
   font-size: 13px;

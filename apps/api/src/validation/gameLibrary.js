@@ -5,6 +5,8 @@ const delimitedText = (maximum) => z.string().trim().min(1).max(maximum)
   .refine((value) => !value.includes('|'), 'The vertical bar character is reserved as the question editor delimiter.');
 const answerOption = delimitedText(80);
 const mediaAssetId = z.string().regex(/^[a-f\d]{24}$/i);
+const sceneCoordinate = z.number().transform(Math.round)
+  .pipe(z.number().int().min(0).max(1000));
 const question = z.object({
   prompt: delimitedText(300),
   options: z.array(answerOption).min(2).max(8),
@@ -28,8 +30,8 @@ const spatialObject = z.object({
   label: z.string().trim().min(1).max(80),
   assetId: mediaAssetId.nullable(),
   movable: z.boolean(),
-  x: z.number().min(0).max(1000),
-  y: z.number().min(0).max(1000),
+  x: sceneCoordinate,
+  y: sceneCoordinate,
   width: z.number().min(20).max(1000),
   height: z.number().min(20).max(1000),
   layer: z.number().int().min(0).max(20)
@@ -37,8 +39,8 @@ const spatialObject = z.object({
   message: 'Spatial objects must fit inside the scene.'
 });
 const spatialRegion = z.object({
-  x: z.number().min(0).max(1000),
-  y: z.number().min(0).max(1000),
+  x: sceneCoordinate,
+  y: sceneCoordinate,
   width: z.number().min(1).max(1000),
   height: z.number().min(1).max(1000)
 }).strict().refine((region) => region.x + region.width <= 1000 && region.y + region.height <= 1000, {

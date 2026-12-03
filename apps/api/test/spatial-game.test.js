@@ -33,10 +33,10 @@ const spatial = {
   assistance: { enabled: true, visualHintAfter: 2, demonstrationAfter: 4 }
 };
 
-test('spatial placement validation evaluates object dimensions and the configured relationship', () => {
+test('spatial placement validation evaluates target centers and the configured relationship', () => {
   assert.equal(validateSpatialPlacement(spatial, 0, { x: 700, y: 420 }), true);
   assert.equal(validateSpatialPlacement(spatial, 0, { x: 500, y: 420 }), false);
-  assert.equal(validateSpatialPlacement(spatial, 0, { x: 630, y: 420 }), false);
+  assert.equal(validateSpatialPlacement(spatial, 0, { x: 630, y: 420 }), true);
 
   const outside = structuredClone(spatial);
   outside.steps[0] = {
@@ -61,6 +61,15 @@ test('spatial placement validation evaluates object dimensions and the configure
   assert.equal(validateSpatialPlacement(front, 0, { x: 350, y: 120 }), true);
   front.scene.objects[0].layer = 0;
   assert.equal(validateSpatialPlacement(front, 0, { x: 350, y: 120 }), false);
+
+  const compactTarget = structuredClone(spatial);
+  compactTarget.steps[0] = {
+    ...compactTarget.steps[0],
+    targetRegion: { x: 650, y: 400, width: 50, height: 40 },
+    tolerance: 0
+  };
+  assert.equal(validateSpatialPlacement(compactTarget, 0, { x: 625, y: 370 }), true);
+  assert.equal(hasValidSpatialTarget(compactTarget, 0), true);
 });
 
 test('admin spatial preview validates placements without saving parent activity data', async () => {
@@ -178,6 +187,17 @@ test('spatial content is validated as a scene with referenced movable and static
   const invalid = structuredClone(content);
   invalid.spatial.steps[0].targetObjectId = 'missing-object';
   assert.equal(createGameSchema.safeParse({ gameId: 'spatial-test', content: invalid }).success, false);
+
+  const fractionalCoordinates = structuredClone(content);
+  fractionalCoordinates.spatial.scene.objects[0].x = 50.6;
+  fractionalCoordinates.spatial.scene.objects[0].y = 450.4;
+  fractionalCoordinates.spatial.steps[0].targetRegion.x = 660.4;
+  fractionalCoordinates.spatial.steps[0].targetRegion.y = 370.6;
+  const parsed = createGameSchema.parse({ gameId: 'spatial-test', content: fractionalCoordinates });
+  assert.equal(parsed.content.spatial.scene.objects[0].x, 51);
+  assert.equal(parsed.content.spatial.scene.objects[0].y, 450);
+  assert.equal(parsed.content.spatial.steps[0].targetRegion.x, 660);
+  assert.equal(parsed.content.spatial.steps[0].targetRegion.y, 371);
 });
 
 test('spatial publishing requires playable image assets and returns safe asset URLs', async () => {

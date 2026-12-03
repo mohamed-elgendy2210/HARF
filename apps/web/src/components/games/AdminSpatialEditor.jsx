@@ -73,7 +73,12 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
 
   const updateObject = (index, key, nextValue) => {
     const objects = value.scene.objects.map((item, current) => current === index
-      ? { ...item, [key]: ['x', 'y', 'width', 'height', 'layer'].includes(key) ? Number(nextValue) : nextValue }
+      ? {
+        ...item,
+        [key]: ['x', 'y'].includes(key)
+          ? Math.round(Number(nextValue))
+          : ['width', 'height', 'layer'].includes(key) ? Number(nextValue) : nextValue
+      }
       : item);
     update({ scene: { ...value.scene, objects } });
   };
@@ -128,7 +133,7 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
 
   const updateRegion = (index, key, nextValue) => {
     const steps = value.steps.map((item, current) => current === index
-      ? { ...item, targetRegion: { ...item.targetRegion, [key]: Number(nextValue) } }
+      ? { ...item, targetRegion: { ...item.targetRegion, [key]: Math.round(Number(nextValue)) } }
       : item);
     update({ steps });
   };
@@ -142,11 +147,12 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
   };
 
   const pointerToScene = (event) => {
-    const rect = sceneRef.current?.getBoundingClientRect();
-    if (!rect?.width || !rect?.height) return null;
+    const scene = sceneRef.current?.querySelector('.spatial-scene');
+    const rect = scene?.getBoundingClientRect();
+    if (!scene || !scene.clientWidth || !scene.clientHeight) return null;
     return {
-      x: (event.clientX - rect.left) / rect.width * 1000,
-      y: (event.clientY - rect.top) / rect.height * 1000
+      x: (event.clientX - rect.left - scene.clientLeft) / scene.clientWidth * 1000,
+      y: (event.clientY - rect.top - scene.clientTop) / scene.clientHeight * 1000
     };
   };
 
@@ -173,8 +179,8 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
     if (!point) return;
     const object = value.scene.objects.find(({ id }) => id === drag.id);
     const nextPosition = {
-      x: Math.max(0, Math.min(1000 - object.width, point.x - drag.offsetX)),
-      y: Math.max(0, Math.min(1000 - object.height, point.y - drag.offsetY))
+      x: Math.round(Math.max(0, Math.min(1000 - object.width, point.x - drag.offsetX))),
+      y: Math.round(Math.max(0, Math.min(1000 - object.height, point.y - drag.offsetY)))
     };
     if (previewMode) {
       setPreviewPositions((current) => ({ ...current, [drag.id]: nextPosition }));
@@ -255,6 +261,7 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
       {!images.length && <p className="admin-library__question-warning" role="alert">ارفع صورًا نشطة إلى مكتبة الوسائط أولًا لإضافتها إلى المشهد.</p>}
       <div className="admin-spatial-editor__objects">
         <h5>عناصر المشهد ({value.scene.objects.length}/٢٠)</h5>
+        <p className="admin-spatial-editor__position-hint">لتغيير الموضع الأفقي أو الرأسي، اسحب العنصر مباشرة داخل المشهد أعلاه.</p>
         {value.scene.objects.map((item, index) => (
           <fieldset key={item.id}>
             <legend>{item.movable ? 'عنصر قابل للتحريك' : 'عنصر مرجعي ثابت'}</legend>
@@ -272,12 +279,11 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
             </label>
             <div className="admin-spatial-editor__numbers">
               {[
-                ['x', 'الموضع الأفقي'], ['y', 'الموضع الرأسي'],
                 ['width', 'العرض'], ['height', 'الارتفاع'], ['layer', 'الطبقة']
               ].map(([key, label]) => (
                 <label key={key}>{label}
                   <input type="number" min={key === 'layer' ? 0 : key === 'width' || key === 'height' ? 20 : 0}
-                    max={key === 'layer' ? 20 : 1000} value={item[key]}
+                    step="1" max={key === 'layer' ? 20 : 1000} value={item[key]}
                     onChange={(event) => updateObject(index, key, event.target.value)} />
                 </label>
               ))}
@@ -339,7 +345,7 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
               {Object.entries({ x: 'منطقة الهدف أفقيًا', y: 'منطقة الهدف رأسيًا', width: 'عرض المنطقة', height: 'ارتفاع المنطقة' })
                 .map(([key, label]) => (
                   <label key={key}>{label}
-                    <input type="number" min="0" max="1000" value={step.targetRegion[key]}
+                    <input type="number" min="0" max="1000" step="1" value={step.targetRegion[key]}
                       onChange={(event) => updateRegion(index, key, event.target.value)} />
                   </label>
                 ))}

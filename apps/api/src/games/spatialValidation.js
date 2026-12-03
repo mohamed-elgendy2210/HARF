@@ -17,6 +17,14 @@ function contains(region, position, tolerance = 0) {
     && item.bottom <= region.y + region.height + tolerance;
 }
 
+function centerWithin(region, position, tolerance = 0) {
+  const item = bounds(position);
+  return item.centerX >= region.x - tolerance
+    && item.centerX <= region.x + region.width + tolerance
+    && item.centerY >= region.y - tolerance
+    && item.centerY <= region.y + region.height + tolerance;
+}
+
 function overlaps(first, second, tolerance = 0) {
   const a = bounds(first);
   const b = bounds(second);
@@ -58,7 +66,7 @@ export function validateSpatialPlacement(spatial, stepIndex, position) {
 
   switch (step.relationship) {
     case 'inside':
-      return withinRegion;
+      return centerWithin(step.targetRegion, moved, step.tolerance);
     case 'outside':
       return !contains(step.targetRegion, moved)
         && (!target || !overlaps(moved, target));
@@ -93,19 +101,24 @@ export function hasValidSpatialTarget(spatial, stepIndex) {
   if (!step || !movable) return false;
   const target = spatial.scene.objects.find(({ id }) => id === step.targetObjectId);
   const searchEntireScene = step.relationship === 'outside';
+  const targetUsesCenter = step.relationship === 'inside';
   const horizontalRange = searchEntireScene ? {
     minimum: 0,
     maximum: 1000 - movable.width
   } : {
-    minimum: Math.max(0, step.targetRegion.x - step.tolerance),
-    maximum: Math.min(1000 - movable.width, step.targetRegion.x + step.targetRegion.width + step.tolerance - movable.width)
+    minimum: Math.max(0, step.targetRegion.x - step.tolerance
+      - (targetUsesCenter ? movable.width / 2 : 0)),
+    maximum: Math.min(1000 - movable.width, step.targetRegion.x + step.targetRegion.width + step.tolerance
+      - (targetUsesCenter ? movable.width / 2 : movable.width))
   };
   const verticalRange = searchEntireScene ? {
     minimum: 0,
     maximum: 1000 - movable.height
   } : {
-    minimum: Math.max(0, step.targetRegion.y - step.tolerance),
-    maximum: Math.min(1000 - movable.height, step.targetRegion.y + step.targetRegion.height + step.tolerance - movable.height)
+    minimum: Math.max(0, step.targetRegion.y - step.tolerance
+      - (targetUsesCenter ? movable.height / 2 : 0)),
+    maximum: Math.min(1000 - movable.height, step.targetRegion.y + step.targetRegion.height + step.tolerance
+      - (targetUsesCenter ? movable.height / 2 : movable.height))
   };
   if (horizontalRange.minimum > horizontalRange.maximum || verticalRange.minimum > verticalRange.maximum) return false;
 

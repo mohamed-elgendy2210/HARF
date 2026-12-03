@@ -97,11 +97,12 @@ export default function SpatialGameActivity({
   };
 
   const pointInScene = (event) => {
-    const rect = sceneRef.current?.getBoundingClientRect();
-    if (!rect || !rect.width || !rect.height) return null;
+    const scene = sceneRef.current?.querySelector('.spatial-scene');
+    const rect = scene?.getBoundingClientRect();
+    if (!scene || !scene.clientWidth || !scene.clientHeight) return null;
     return {
-      x: clamp((event.clientX - rect.left) / rect.width * 1000, 0, 1000),
-      y: clamp((event.clientY - rect.top) / rect.height * 1000, 0, 1000)
+      x: clamp((event.clientX - rect.left - scene.clientLeft) / scene.clientWidth * 1000, 0, 1000),
+      y: clamp((event.clientY - rect.top - scene.clientTop) / scene.clientHeight * 1000, 0, 1000)
     };
   };
 
