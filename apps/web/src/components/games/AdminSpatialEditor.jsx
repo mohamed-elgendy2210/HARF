@@ -148,6 +148,13 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
     update({ steps });
   };
 
+  const moveTargetRegion = (index, x, y) => {
+    const steps = value.steps.map((item, current) => current === index
+      ? { ...item, targetRegion: { ...item.targetRegion, x, y } }
+      : item);
+    update({ steps });
+  };
+
   const suggestStepRegion = (index, step) => {
     const movable = value.scene.objects.find(({ id }) => id === step.movableObjectId);
     const target = value.scene.objects.find(({ id }) => id === step.targetObjectId);
@@ -181,6 +188,7 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
     if (!point) return;
     const position = previewMode ? previewPositions[item.id] ?? item : item;
     dragRef.current = {
+      kind: 'object',
       id: item.id,
       pointerId: event.pointerId,
       offsetX: point.x - position.x,
@@ -190,12 +198,58 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
     event.currentTarget.setPointerCapture(event.pointerId);
   };
 
+  const handleTargetPointerDown = (event) => {
+    if (disabled || previewMode || !currentStep?.targetRegion || event.button > 0) return;
+    event.preventDefault();
+    const point = pointerToScene(event);
+    if (!point) return;
+    dragRef.current = {
+      kind: 'target-region',
+      stepIndex: sceneStepIndex,
+      pointerId: event.pointerId,
+      offsetX: point.x - currentStep.targetRegion.x,
+      offsetY: point.y - currentStep.targetRegion.y
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleTargetKeyDown = (event) => {
+    if (disabled || previewMode || !currentStep?.targetRegion) return;
+    const step = event.key === 'ArrowLeft' ? -1
+      : event.key === 'ArrowRight' ? 1
+        : event.key === 'ArrowUp' ? -1
+          : event.key === 'ArrowDown' ? 1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const amount = event.shiftKey ? 1 : 10;
+    const region = currentStep.targetRegion;
+    const x = event.key === 'ArrowLeft' || event.key === 'ArrowRight'
+      ? Math.max(0, Math.min(1000 - region.width, region.x + step * amount))
+      : region.x;
+    const y = event.key === 'ArrowUp' || event.key === 'ArrowDown'
+      ? Math.max(0, Math.min(1000 - region.height, region.y + step * amount))
+      : region.y;
+    moveTargetRegion(sceneStepIndex, x, y);
+  };
+
   const handlePointerMove = (event) => {
     const drag = dragRef.current;
     if (!drag || drag.pointerId !== event.pointerId) return;
     const point = pointerToScene(event);
     if (!point) return;
+    if (drag.kind === 'target-region') {
+      const step = value.steps[drag.stepIndex];
+      if (!step) return;
+      const { width, height } = step.targetRegion;
+      moveTargetRegion(
+        drag.stepIndex,
+        Math.round(Math.max(0, Math.min(1000 - width, point.x - drag.offsetX))),
+        Math.round(Math.max(0, Math.min(1000 - height, point.y - drag.offsetY)))
+      );
+      return;
+    }
     const object = value.scene.objects.find(({ id }) => id === drag.id);
+    if (!object) return;
     const nextPosition = {
       x: Math.round(Math.max(0, Math.min(1000 - object.width, point.x - drag.offsetX))),
       y: Math.round(Math.max(0, Math.min(1000 - object.height, point.y - drag.offsetY)))
@@ -267,6 +321,8 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
             selectedObjectId={selectedId}
             targetRegion={currentStep?.targetRegion}
             showTarget={!previewMode}
+            onTargetPointerDown={!disabled && !previewMode ? handleTargetPointerDown : undefined}
+            onTargetKeyDown={handleTargetKeyDown}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
@@ -288,7 +344,7 @@ export default function AdminSpatialEditor({ value, assets, onChange, disabled =
           <div className="admin-spatial-editor__scene-step-caption" aria-live="polite">
             <strong>الخطوة {sceneStepIndex + 1} من {value.steps.length}</strong>
             <span>{currentStep?.instruction || 'لا توجد تعليمة لهذه الخطوة'}</span>
-            <small>استخدم السهمين لمعاينة منطقة الإجابة لكل خطوة.</small>
+            <small>اسحب الإطار الأخضر لتحريكه، واستخدم السهمين لمعاينة الخطوات الأخرى.</small>
           </div>
           <button type="button" className="admin-spatial-editor__scene-step-button"
             aria-label="عرض الخطوة التالية في المشهد"

@@ -13,6 +13,8 @@ export default function SpatialScene({
   showTarget = false,
   demonstration = false,
   onPointerDown,
+  onTargetPointerDown,
+  onTargetKeyDown,
   onPointerMove,
   onPointerUp,
   onPointerCancel,
@@ -49,14 +51,19 @@ export default function SpatialScene({
       )}
       {showTarget && targetRegion && (
         <div
-          className="spatial-scene__target"
-          aria-hidden="true"
+          className={`spatial-scene__target${onTargetPointerDown ? ' is-draggable' : ''}`}
+          role={onTargetPointerDown ? 'group' : undefined}
+          tabIndex={onTargetPointerDown ? 0 : undefined}
+          aria-label={onTargetPointerDown ? 'منطقة الهدف، اسحبها أو حرّكها بالأسهم' : undefined}
+          aria-hidden={onTargetPointerDown ? undefined : 'true'}
           style={{
             left: `${targetRegion.x / 10}%`,
             top: `${targetRegion.y / 10}%`,
             width: `${targetRegion.width / 10}%`,
             height: `${targetRegion.height / 10}%`
           }}
+          onPointerDown={onTargetPointerDown}
+          onKeyDown={onTargetKeyDown}
         />
       )}
       {spatial.scene.objects.map((item) => {

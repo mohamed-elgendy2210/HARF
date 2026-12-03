@@ -8190,6 +8190,21 @@ summary:focus-visible {
   animation: spatial-hint-pulse 1.7s ease-in-out infinite;
 }
 
+.spatial-scene__target.is-draggable {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.spatial-scene__target.is-draggable:active {
+  cursor: grabbing;
+}
+
+.spatial-scene__target.is-draggable:focus-visible {
+  outline: 3px solid #e29b26;
+  outline-offset: 3px;
+}
+
 .spatial-scene__object {
   position: absolute;
   display: flex;
