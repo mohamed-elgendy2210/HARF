@@ -8,6 +8,7 @@ import LoadingState from './components/LoadingState.jsx';
 import happyMascot from '../../../Branding/Character/happy.png';
 import listeningMascot from '../../../Branding/Character/listening.png';
 import readingMascot from '../../../Branding/Character/reading.png';
+import brandAsset from '../../../Branding/Colors with logo.png';
 
 const GamesPage = lazy(() => import('./components/games/GamesPage.jsx'));
 const defaultPlatformSettings = {
@@ -670,6 +671,29 @@ export default function App() {
     void loadPlatformSettings();
   }, [loadPlatformSettings]);
   usePolling(loadPlatformSettings, { intervalMs: 15000 });
+
+  useEffect(() => {
+    const faviconUrl = platformSettings.logoUrl
+      ? getApiUrl(platformSettings.logoUrl)
+      : brandAsset;
+    let favicon = document.querySelector('link[rel="icon"]');
+    if (!favicon) {
+      favicon = document.createElement('link');
+      favicon.setAttribute('rel', 'icon');
+      document.head.appendChild(favicon);
+    }
+    favicon.setAttribute('type', 'image/png');
+    favicon.setAttribute('href', faviconUrl);
+
+    let shortcutIcon = document.querySelector('link[rel="shortcut icon"]');
+    if (!shortcutIcon) {
+      shortcutIcon = document.createElement('link');
+      shortcutIcon.setAttribute('rel', 'shortcut icon');
+      document.head.appendChild(shortcutIcon);
+    }
+    shortcutIcon.setAttribute('type', 'image/png');
+    shortcutIcon.setAttribute('href', faviconUrl);
+  }, [platformSettings.logoUrl]);
 
   useEffect(() => {
     if (portalRoute !== '/') {
