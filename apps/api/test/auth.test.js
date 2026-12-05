@@ -88,6 +88,7 @@ function createMemoryRepository() {
   const specialistAvailabilities = new Map();
   const appointments = new Map();
   const videoTests = new Map();
+  const deletedAccounts = new Map();
   let subscriptionSettings = null;
   const completedProgress = new Map();
   const learningPath = {
@@ -771,6 +772,7 @@ function createMemoryRepository() {
     gameDefinitions,
     gameVersions,
     mediaAssets,
+    deletedAccounts,
     async createUser(data) {
       if ([...users.values()].some((user) => user.email === data.email)) {
         const error = new Error('duplicate');
@@ -788,6 +790,12 @@ function createMemoryRepository() {
     },
     async findUserByEmail(email) {
       return [...users.values()].find((user) => user.email === email) ?? null;
+    },
+    async findDeletedAccountByEmail(email) {
+      return deletedAccounts.get(email) ?? null;
+    },
+    async findDeletedAccountByGoogleSubject(googleSubject) {
+      return [...deletedAccounts.values()].find((account) => account.googleSubject === googleSubject) ?? null;
     },
     async findUserByGoogleSubject(googleSubject) {
       return [...users.values()].find((user) => user.googleSubject === googleSubject) ?? null;
@@ -2321,6 +2329,53 @@ test('registration auto-approves parents, keeps specialists pending, and rejects
   });
   assert.equal(duplicate.user, null);
   assert.equal(duplicate.session, null);
+});
+
+test('deleted specialists can register again with the same email and remain pending review', async () => {
+  const email = 'rejoining-specialist@harf.test';
+  repository.deletedAccounts.set(email, {
+    email,
+    googleSubject: null,
+    role: 'specialist',
+    deletedAt: new Date(Date.now() - 60_000)
+  });
+
+  await assert.rejects(
+    () => authService.register({
+      role: 'parent',
+      email,
+      password: 'correct horse battery staple',
+      displayName: 'Harf Test'
+    }),
+    (error) => error.code === 'ACCOUNT_DELETED'
+  );
+
+  const imageBytes = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=',
+    'base64'
+  );
+  const files = Object.fromEntries(
+    ['profilePhoto', 'medicalCardFront', 'medicalCardBack']
+      .map((field) => [field, [{ buffer: imageBytes }]])
+  );
+  const { user } = await authService.register({
+    role: 'specialist',
+    email: email.toUpperCase(),
+    password: 'correct horse battery staple',
+    displayName: 'Harf Test',
+    files
+  });
+  assert.equal(user.role, 'specialist');
+  assert.equal(user.approvalStatus, 'pending');
+
+  const login = await authService.login({
+    email,
+    password: 'correct horse battery staple'
+  });
+  assert.equal(login.user.id, user.id);
+  assert.equal(login.user.approvalStatus, 'pending');
+
+  repository.deletedAccounts.delete(email);
 });
 
 test('legacy pending parent accounts are auto-approved at login and session lookup', async () => {

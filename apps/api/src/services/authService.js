@@ -187,7 +187,8 @@ export class AuthService {
     }
     this.assertEmailDeliveryConfigured();
     const normalizedEmail = normalizeEmail(email);
-    if (await this.repository.findDeletedAccountByEmail?.(normalizedEmail)) {
+    const deletedAccount = await this.repository.findDeletedAccountByEmail?.(normalizedEmail);
+    if (deletedAccount && !(role === 'specialist' && deletedAccount.role === 'specialist')) {
       throw new AppError(409, 'ACCOUNT_DELETED', 'تم حذف هذا الحساب نهائيًا ولا يمكن إعادة تسجيله.');
     }
     const passwordHash = await hashPassword(password);
@@ -267,10 +268,16 @@ export class AuthService {
 
   async login({ email, password, existingSessionToken }) {
     const normalizedEmail = normalizeEmail(email);
-    if (await this.repository.findDeletedAccountByEmail?.(normalizedEmail)) {
+    const user = await this.repository.findUserByEmail(normalizedEmail, true);
+    const deletedAccount = await this.repository.findDeletedAccountByEmail?.(normalizedEmail);
+    const isReRegisteredSpecialist = user?.role === 'specialist'
+      && deletedAccount?.role === 'specialist'
+      && user.createdAt instanceof Date
+      && deletedAccount.deletedAt instanceof Date
+      && user.createdAt >= deletedAccount.deletedAt;
+    if (deletedAccount && !isReRegisteredSpecialist) {
       throw new AppError(401, 'ACCOUNT_DELETED', 'تم حذف هذا الحساب نهائيًا ولا يمكن تسجيل الدخول إليه.');
     }
-    const user = await this.repository.findUserByEmail(normalizedEmail, true);
     const passwordValid = await verifyPassword(password, user?.passwordHash);
     if (!user || !passwordValid || user.accountStatus !== 'active') {
       await this.recordAudit('account.login_failed', {
