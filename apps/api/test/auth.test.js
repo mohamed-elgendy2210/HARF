@@ -2331,12 +2331,12 @@ test('registration auto-approves parents, keeps specialists pending, and rejects
   assert.equal(duplicate.session, null);
 });
 
-test('deleted specialists can register again with the same email and remain pending review', async () => {
+test('specialist registration can reclaim a deleted email regardless of tombstone role and remains pending review', async () => {
   const email = 'rejoining-specialist@harf.test';
   repository.deletedAccounts.set(email, {
     email,
     googleSubject: null,
-    role: 'specialist',
+    role: 'parent',
     deletedAt: new Date(Date.now() - 60_000)
   });
 
