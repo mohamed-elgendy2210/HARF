@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../lib/api.js';
 import { usePolling } from '../lib/usePolling.js';
 
@@ -10,9 +10,10 @@ export default function NotificationCenter({ appointmentHref = '' }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const hasLoadedRef = useRef(false);
 
   const loadNotifications = useCallback(async (offset = 0, append = false) => {
-    if (offset === 0) setLoading(true);
+    if (offset === 0 && !hasLoadedRef.current) setLoading(true);
     setError('');
     try {
       const result = await apiRequest(`/api/v1/notifications?limit=20&offset=${offset}`);
@@ -23,7 +24,10 @@ export default function NotificationCenter({ appointmentHref = '' }) {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
-      setLoading(false);
+      if (offset === 0) {
+        hasLoadedRef.current = true;
+        setLoading(false);
+      }
     }
   }, []);
 
