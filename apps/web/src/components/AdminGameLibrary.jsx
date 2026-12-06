@@ -191,6 +191,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
   const [trialGameIds, setTrialGameIds] = useState([]);
   const [savedTrialGameIds, setSavedTrialGameIds] = useState([]);
   const [selectedGameId, setSelectedGameId] = useState('');
+  const [showAllGames, setShowAllGames] = useState(false);
   const [previewStepIndex, setPreviewStepIndex] = useState(0);
   const [content, setContent] = useState(emptyContent);
   const [newGameId, setNewGameId] = useState('');
@@ -836,7 +837,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
             <section className="admin-library__panel">
               <h3>الألعاب</h3>
               <div className="admin-library__cards">
-                {games.map((game) => (
+                {(showAllGames ? games : games.slice(0, 3)).map((game) => (
                   <button
                     type="button"
                     className={`admin-library__game${selectedGameId === game.gameId ? ' is-selected' : ''}`}
@@ -849,6 +850,13 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                   </button>
                 ))}
               </div>
+              {games.length > 3 && (
+                <button type="button" className="button button--small button--outline admin-library__more"
+                  aria-expanded={showAllGames}
+                  onClick={() => setShowAllGames((current) => !current)}>
+                  {showAllGames ? 'عرض أقل' : `عرض المزيد (${games.length - 3})`}
+                </button>
+              )}
               <form className="admin-library__create" onSubmit={createGame}>
                 <label>معرّف لعبة جديدة
                   <input value={newGameId} onChange={(event) => setNewGameId(event.target.value)} required pattern="[a-z0-9-]{1,60}" placeholder="sound-bubbles" />
@@ -1074,7 +1082,8 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                           <button type="button" className="auth-text-button" onClick={() => setView('assets')}>إدارة الصور والوسائط</button>
                         </div>
                       )}
-                      <label>نص السؤال
+                      <div className="admin-library__question-grid">
+                      <label className="admin-library__question-prompt">نص السؤال
                         <input required maxLength="300" value={question.prompt}
                           onChange={(event) => updateQuestion(questionIndex, { prompt: event.target.value })} />
                       </label>
@@ -1096,7 +1105,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                             <button type="button" className="button button--small button--outline"
                               disabled={question.options.length <= 2}
                               aria-label={`حذف الاختيار ${optionIndex + 1}`}
-                              onClick={() => removeOption(questionIndex, optionIndex)}>حذف الاختيار</button>
+                              onClick={() => removeOption(questionIndex, optionIndex)}>حذف</button>
                           </div>
                         ))}
                         <button type="button" className="button button--small button--outline"
@@ -1104,6 +1113,7 @@ function AdminGameLibrary({ user, onSignOut, onReauthenticate, initialView = 'ga
                           onClick={() => addOption(questionIndex)}>
                           إضافة اختيار ({question.options.length}/٨)
                         </button>
+                      </div>
                       </div>
                       <div className="admin-library__field-row">
                         <label>الصورة الرئيسية (اختياري)

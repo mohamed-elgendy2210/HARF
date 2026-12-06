@@ -119,10 +119,13 @@ export class GamificationService {
   async listLevels(parentUserId, childId) {
     await this.childService.getOwnedChild(parentUserId, childId);
     const [assignments, allLevels, progressRows, settings] = await Promise.all([
+      // A paused path still belongs to the child: its levels and its recorded
+      // progress must show, otherwise the journey reports "0 / 0" while the
+      // parent dashboard still lists the path.
       LearningPathAssignment.find({
         parentUserId,
         childId,
-        status: { $in: ['active', 'completed'] }
+        status: { $in: ['active', 'paused', 'completed'] }
       }).select('pathKey').lean(),
       LearningLevel.find({ active: true }).sort({ learningPathKey: 1, sortOrder: 1 }).lean(),
       ChildLevelProgress.find({ parentUserId, childId }).lean(),

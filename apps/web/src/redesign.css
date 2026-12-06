@@ -1383,3 +1383,916 @@ input[type='radio'] {
     overscroll-behavior: contain;
   }
 }
+
+/* =========================================================================
+   Round 3 · Dec 6, 2026
+   1) bullets never overlap their text (hero journey, plans, dashboard lists)
+   2) one brand scrollbar everywhere, including the sidebar
+   3) one modal pattern for admin payment details and the specialist report
+   4) portfolio specialists become a snap slider instead of a raw scroll strip
+   5) appointment cards, auth cards, tables, chart labels, question editor
+   ========================================================================= */
+
+/* ---------- 1) Lists: the dot never covers the first word ---------- */
+/* The real cause lived in styles.css: the pill-row rule used the physical
+   shorthand `padding: 11px 14px 11px 34px`, so in RTL the wide padding landed
+   on the left while the dot sits on the right, on top of the first word.
+   That rule now uses logical padding. These lines keep the rest consistent. */
+.dashboard-section li::marker,
+.specialist-session-report__content li::marker,
+.admin-library__question-media li::marker,
+.faq-item li::marker,
+.plan-card li::marker {
+  color: var(--teal);
+}
+
+.specialist-session-report__content ul,
+.admin-library__question-media ul {
+  padding-inline-start: 1.35em;
+}
+
+.dashboard-section li,
+.specialist-session-report__content li {
+  line-height: 1.8;
+  text-align: start;
+}
+
+/* ---------- 2) Brand scrollbars ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--teal) 60%, #ffffff) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--blue) 6%, #ffffff);
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--teal), var(--blue));
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, var(--blue), var(--teal));
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* the sidebar gets a slimmer bar so it reads as part of the rail */
+.dashboard-sidebar,
+.dashboard-sidebar * ,
+.dashboard-nav {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--teal) 55%, #ffffff) transparent;
+}
+
+.dashboard-sidebar::-webkit-scrollbar,
+.dashboard-nav::-webkit-scrollbar {
+  width: 6px;
+}
+
+.dashboard-sidebar::-webkit-scrollbar-thumb,
+.dashboard-nav::-webkit-scrollbar-thumb {
+  border-width: 1px;
+}
+
+/* ---------- 3) Modal pattern ---------- */
+.harf-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 6000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgb(10 35 33 / 52%);
+  backdrop-filter: blur(3px);
+  animation: harf-fade-in 160ms ease;
+}
+
+.harf-modal__dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 30px 80px rgb(10 35 33 / 32%);
+  animation: harf-modal-in 180ms cubic-bezier(.2, .8, .3, 1);
+}
+
+@keyframes harf-modal-in {
+  from { opacity: 0; transform: translateY(12px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.harf-modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--ui-border);
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--teal) 10%, #ffffff),
+    color-mix(in srgb, var(--blue) 10%, #ffffff));
+}
+
+.harf-modal__header h4 {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 19px;
+}
+
+.harf-modal__header p {
+  margin: 0;
+  color: var(--ui-text-soft);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.harf-modal__close {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.harf-modal__close:hover {
+  background: var(--ui-tint-strong);
+}
+
+.harf-modal__body {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px 22px;
+  overflow-y: auto;
+}
+
+.harf-modal__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--ui-border);
+  background: #fbfdff;
+}
+
+@media (max-width: 640px) {
+  .harf-modal {
+    padding: 10px;
+  }
+
+  .harf-modal__dialog {
+    max-height: calc(100vh - 20px);
+    border-radius: 20px;
+  }
+}
+
+/* the specialist report keeps its own editor layout inside the modal shell */
+.specialist-session-report__overlay {
+  z-index: 6000;
+}
+
+.specialist-session-report__overlay .specialist-session-report__editor {
+  width: min(820px, 100%);
+}
+
+/* ---------- 4) Admin payment details ---------- */
+.admin-session-payments__list {
+  align-items: start;
+}
+
+.admin-session-payment-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: var(--ui-shadow);
+}
+
+.admin-session-payment-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-session-payment-card header > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-session-payment-card header strong {
+  color: var(--ui-text-soft);
+  font-size: 13px;
+}
+
+.admin-session-payment-card__amount {
+  color: var(--ink) !important;
+  font-size: 18px !important;
+}
+
+.admin-session-payment-card__details-toggle {
+  justify-self: start;
+}
+
+.admin-session-payment-modal {
+  width: min(760px, 100%);
+}
+
+.admin-session-payment-modal dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.admin-session-payment-modal dl > div {
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-tint);
+}
+
+.admin-session-payment-modal dt {
+  color: var(--ui-text-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.admin-session-payment-modal dd {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.admin-session-payment-modal .admin-session-payment-card__receipt {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 14px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: 16px;
+  background: #fbfdff;
+  text-decoration: none;
+}
+
+.admin-session-payment-modal .admin-session-payment-card__receipt img {
+  width: auto;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 12px;
+  object-fit: contain;
+}
+
+.admin-session-payment-modal .admin-session-payment-card__actions {
+  display: grid;
+  gap: 10px;
+}
+
+/* ---------- 5) Public specialists: snap slider ---------- */
+.specialist-grid--carousel {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(320px, 82%);
+  gap: 18px;
+  padding: 6px 4px 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.specialist-grid--carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.specialist-grid--carousel > * {
+  scroll-snap-align: start;
+}
+
+.specialist-card {
+  padding: 0 0 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--ui-shadow);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.specialist-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--ui-shadow-lg);
+}
+
+.specialist-card__portrait-wrap {
+  display: block;
+  padding: 10px 10px 0;
+}
+
+.specialist-card__portrait {
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--blue) 6%, #ffffff);
+}
+
+.specialist-card h3 {
+  margin: 12px 18px 0;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.specialist-card > strong {
+  margin-inline: 18px;
+  color: var(--teal);
+  font-size: 13.5px;
+}
+
+.specialist-card > p {
+  margin-inline: 18px;
+  color: var(--ui-text-soft);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.specialist-card__price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  justify-self: center;
+  margin: 4px 18px 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teal) 12%, #ffffff);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.specialist-card__booking {
+  margin: 6px 18px 0;
+  justify-content: center;
+}
+
+.specialist-grid--all .specialist-card {
+  height: 100%;
+}
+
+.specialist-carousel-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.specialist-carousel-controls .button {
+  min-width: 96px;
+  justify-content: center;
+}
+
+/* ---------- 6) Specialist appointment cards ---------- */
+.specialist-appointment-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.specialist-appointment-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--ui-border);
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--ui-shadow);
+}
+
+.specialist-appointment-card > div:first-child {
+  display: grid;
+  gap: 6px;
+}
+
+.specialist-appointment-card h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.specialist-appointment-card time {
+  color: var(--teal);
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.specialist-appointment-card p {
+  margin: 0;
+  color: var(--ui-text-soft);
+  font-size: 13.5px;
+  line-height: 1.8;
+}
+
+.specialist-appointment-card .appointment-status {
+  justify-self: start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.specialist-appointment-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px dashed var(--ui-border);
+}
+
+.specialist-appointment-card__actions .button {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+
+.specialist-session-report .button {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ---------- 7) Progress chart readability ---------- */
+.dashboard-performance-chart__axis-label {
+  font-size: 15px;
+  font-weight: 800;
+  fill: var(--ui-text-soft);
+}
+
+.dashboard-performance-chart__date {
+  font-size: 14px;
+  font-weight: 800;
+  fill: var(--ink);
+}
+
+.dashboard-performance-chart__point {
+  r: 6;
+  stroke: #fff;
+  stroke-width: 2.5;
+}
+
+.dashboard-period-filter {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--blue) 6%, #ffffff);
+}
+
+.dashboard-period-filter button {
+  min-height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-text-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
+.dashboard-period-filter button:hover {
+  color: var(--ink);
+  background: #fff;
+}
+
+.dashboard-period-filter button[aria-pressed='true'] {
+  color: #fff;
+  background: linear-gradient(135deg, var(--teal), var(--blue));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--blue) 30%, transparent);
+}
+
+/* ---------- 8) Link-style buttons become real buttons ---------- */
+.auth-text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ui-border-strong);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+
+.auth-text-button:hover:not(:disabled) {
+  border-color: var(--blue);
+  background: var(--ui-tint);
+  transform: translateY(-1px);
+  box-shadow: var(--ui-shadow);
+}
+
+.auth-text-button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+
+/* inside a sentence ("لديك حساب؟ …") keep it a link, just a readable one */
+.auth-form__switch .auth-text-button {
+  min-height: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--blue);
+  font-size: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.auth-form__switch .auth-text-button:hover:not(:disabled) {
+  background: var(--ui-tint);
+  box-shadow: none;
+  transform: none;
+}
+
+.family-page__home-link {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* ---------- 9) Notification badge ---------- */
+.notification-bell__trigger {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: visible;
+}
+
+.notification-bell__badge {
+  position: absolute;
+  top: -6px;
+  inset-inline-end: -8px;
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: var(--coral, #e4572e);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: center;
+  box-shadow: 0 2px 6px rgb(16 24 40 / 22%);
+}
+
+/* ---------- 10) Child switcher chip ---------- */
+.parent-dashboard__active-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teal) 10%, #ffffff);
+  color: var(--ui-text-soft);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.parent-dashboard__active-child::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--teal);
+  content: '';
+}
+
+.parent-dashboard__active-child strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+/* ---------- 11) Admin bookings table: header never covers the first row ---------- */
+.admin-session-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--ui-border);
+  border-radius: 18px;
+  background: #fff;
+  scroll-padding-top: 48px;
+}
+
+.admin-session-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  border-bottom: 1px solid var(--ui-border-strong);
+  background: color-mix(in srgb, var(--blue) 8%, #ffffff);
+  box-shadow: 0 1px 0 var(--ui-border-strong), 0 6px 12px -10px rgb(16 24 40 / 40%);
+}
+
+.admin-session-table tbody td {
+  position: relative;
+  z-index: 1;
+  background: #fff;
+}
+
+.admin-session-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--blue) 4%, #ffffff);
+}
+
+.admin-session-actions {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------- 12) Games library: one scrollbar, "show more" list ---------- */
+.admin-library__layout {
+  align-items: start;
+}
+
+.admin-library__game-list {
+  position: sticky;
+  top: 16px;
+  max-height: none;
+  overflow: visible;
+}
+
+.admin-library__cards {
+  display: grid;
+  gap: 8px;
+  max-height: none;
+  overflow: visible;
+}
+
+.admin-library__more {
+  width: 100%;
+  margin-top: 8px;
+  justify-content: center;
+}
+
+@media (max-width: 1080px) {
+  .admin-library__game-list {
+    position: static;
+  }
+}
+
+/* ---------- 13) Question editor: prompt right, options left, compact ---------- */
+.admin-library__question-media fieldset {
+  padding: 14px;
+  border: 1px solid var(--ui-border);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.admin-library__question-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 14px;
+  align-items: start;
+  margin-block: 8px 12px;
+}
+
+.admin-library__question-prompt {
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: var(--ui-tint);
+}
+
+.admin-library__question-options {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--ui-border);
+  border-radius: 14px;
+  background: #fbfdff;
+}
+
+.admin-library__question-options > strong {
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.admin-library__question-options .admin-library__question-option {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.admin-library__question-options .admin-library__question-option > label:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.admin-library__question-options .admin-library__question-option .admin-library__correct-option,
+.admin-library__question-options .admin-library__question-option .button {
+  flex: 0 0 auto;
+}
+
+.admin-library__question-option label {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.admin-library__question-option label > span {
+  color: var(--ui-text-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.admin-library__question-option input[type='text'],
+.admin-library__question-option input:not([type]) {
+  min-height: 38px;
+}
+
+.admin-library__correct-option {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--teal) 8%, #ffffff);
+  white-space: nowrap;
+}
+
+.admin-library__correct-option span {
+  color: var(--ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+}
+
+.admin-library__question-option .button {
+  min-height: 36px;
+  padding-inline: 12px;
+  font-size: 13px;
+}
+
+.admin-library__question-option .button--danger,
+.admin-library__question-option .button[aria-label^='حذف الاختيار'] {
+  color: var(--ui-danger);
+  border-color: color-mix(in srgb, var(--ui-danger) 35%, #ffffff);
+}
+
+@media (max-width: 900px) {
+  .admin-library__question-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- 14) Auth cards (sign up, sign in, account) ---------- */
+.family-page__auth {
+  width: min(520px, 100%);
+  margin-inline: auto;
+  padding: 30px 26px;
+  border: 1px solid var(--ui-border);
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--teal) 12%, transparent), transparent 22rem),
+    #fff;
+  box-shadow: var(--ui-shadow-lg);
+}
+
+.family-page__auth h1 {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-size: clamp(24px, 3vw, 30px);
+}
+
+.family-page__auth > p {
+  margin: 0 0 18px;
+  color: var(--ui-text-soft);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.auth-form {
+  display: grid;
+  gap: 14px;
+}
+
+.auth-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--ui-text-soft);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.auth-form input,
+.auth-form select,
+.auth-form textarea {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--ui-border-strong);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.auth-form input:focus-visible,
+.auth-form select:focus-visible,
+.auth-form textarea:focus-visible {
+  border-color: var(--blue);
+  outline: 3px solid color-mix(in srgb, var(--blue) 22%, transparent);
+  outline-offset: 1px;
+}
+
+.auth-form .auth-submit,
+.auth-form button[type='submit'] {
+  min-height: 50px;
+  justify-content: center;
+  border-radius: 14px;
+  font-size: 16px;
+}
+
+.auth-form__switch {
+  margin: 4px 0 0;
+  color: var(--ui-text-soft);
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ---------- 15) Child card: games entry points are gone ---------- */
+.dashboard-profile-actions .button--activity {
+  flex: 1 1 100%;
+  justify-content: center;
+}
+
+@media (max-width: 720px) {
+  .dashboard-profile-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dashboard-profile-actions .button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ---------- 16) Specialist journey: honest empty state ---------- */
+.specialist-journey-empty {
+  padding: 14px 16px;
+  border: 1px dashed var(--ui-border-strong);
+  border-radius: 16px;
+  background: var(--ui-tint);
+  color: var(--ui-text-soft);
+  font-size: 14px;
+  line-height: 1.85;
+}

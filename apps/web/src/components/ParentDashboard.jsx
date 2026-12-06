@@ -2320,15 +2320,9 @@ export default function ParentDashboard({
           </article>
           <div className="dashboard-profile-actions">
             {selectedChild.status === 'active' && (
-              <a className="button button--activity" href={`/games?childId=${encodeURIComponent(selectedChild.id)}`}>
-                ابدأ نشاطًا تعليميًا · الألعاب الموصى بها
-              </a>
-            )}
-            {selectedChild.status === 'active' && (
-              <a className="button button--outline"
-                href={`/games?childId=${encodeURIComponent(selectedChild.id)}&view=all`}>
-                كل الألعاب
-              </a>
+              <button type="button" className="button button--activity" onClick={() => selectSection('progress')}>
+                ابدأ نشاط اليوم من مسار الطفل
+              </button>
             )}
             <button type="button" className="button button--outline" onClick={() => startEdit(selectedChild)}>تعديل الملف</button>
             <button type="button" className="button button--outline" onClick={() => selectSection('progress')}>عرض التقدم</button>

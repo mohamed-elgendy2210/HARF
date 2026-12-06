@@ -15472,7 +15472,11 @@ summary:focus-visible {
 :where(.platform-brand, .family-page, .admin-dashboard, .parent-dashboard, .specialist-dashboard, .game-page)
   ul:not([class]) > li:not([class]) {
   position: relative;
-  padding: 11px 14px 11px 34px;
+  /* RTL: the dot sits at inset-inline-start, so the start padding has to be
+     the wide one. The old physical shorthand put 34px on the left and 14px on
+     the right, which pushed the dot on top of the first word. */
+  padding-block: 11px;
+  padding-inline: 34px 14px;
   border: 1px solid #e5eaf5;
   border-radius: 14px;
   color: #53617f;

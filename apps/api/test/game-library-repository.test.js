@@ -7,13 +7,17 @@ import { PlatformSettings } from '../src/models/PlatformSettings.js';
 import { LearningLevel } from '../src/models/LearningLevel.js';
 import { RewardDefinition } from '../src/models/RewardDefinition.js';
 
-test('platform logos and hero images count as media asset references', async (t) => {
+test('platform logos, specialist placeholders, and hero images count as media asset references', async (t) => {
   const assetId = '6ae1ea54ca58aee3fa8e4e6b';
   t.mock.method(GameDefinition, 'exists', async () => null);
   t.mock.method(GameVersion, 'exists', async () => null);
   const platformReference = t.mock.method(PlatformSettings, 'exists', async (query) => {
     assert.deepEqual(query, {
-      $or: [{ logoAssetId: assetId }, { heroImageAssetIds: assetId }]
+      $or: [
+        { logoAssetId: assetId },
+        { specialistPlaceholderAssetId: assetId },
+        { heroImageAssetIds: assetId }
+      ]
     });
     return { _id: 'platform-settings' };
   });

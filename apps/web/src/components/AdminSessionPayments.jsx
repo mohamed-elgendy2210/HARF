@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import { usePolling } from '../lib/usePolling.js';
 import DropdownSelect from './DropdownSelect.jsx';
@@ -46,6 +47,21 @@ export default function AdminSessionPayments({ onOpenNotifications }) {
   const [rejectionReasons, setRejectionReasons] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [openPaymentId, setOpenPaymentId] = useState('');
+
+  useEffect(() => {
+    if (!openPaymentId) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setOpenPaymentId('');
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [openPaymentId]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -309,8 +325,27 @@ export default function AdminSessionPayments({ onOpenNotifications }) {
                   </div>
                   <strong className="admin-session-payment-card__amount">{formatAmount(payment.amountMinor, payment.currency)}</strong>
                 </header>
-                <details className="admin-session-payment-card__details">
-                  <summary>تفاصيل الجلسة والإيصال والمراجعة</summary>
+                <button type="button"
+                  className="button button--small button--outline admin-session-payment-card__details-toggle"
+                  aria-expanded={openPaymentId === payment.id}
+                  onClick={() => setOpenPaymentId((current) => current === payment.id ? '' : payment.id)}>
+                  {openPaymentId === payment.id ? 'إغلاق التفاصيل' : 'تفاصيل الجلسة والإيصال والمراجعة'}
+                </button>
+                {openPaymentId === payment.id && createPortal((
+                  <div className="harf-modal" role="presentation" onMouseDown={(event) => {
+                    if (event.target === event.currentTarget) setOpenPaymentId('');
+                  }}>
+                    <div className="harf-modal__dialog admin-session-payment-modal" role="dialog" aria-modal="true"
+                      aria-label={`تفاصيل الجلسة ${payment.paymentReference}`}>
+                      <header className="harf-modal__header">
+                        <div>
+                          <h4>تفاصيل الجلسة والإيصال</h4>
+                          <p>مرجع الجلسة <bdi dir="ltr">{payment.paymentReference}</bdi> · {formatAmount(payment.amountMinor, payment.currency)}</p>
+                        </div>
+                        <button type="button" className="harf-modal__close" aria-label="إغلاق"
+                          onClick={() => setOpenPaymentId('')}>×</button>
+                      </header>
+                      <div className="harf-modal__body">
                   <dl>
                     <div><dt>ولي الأمر</dt><dd>{payment.parentName || payment.parentEmail || 'غير متاح'}</dd></div>
                     <div><dt>الطفل</dt><dd>{payment.childName || 'غير متاح'}</dd></div>
@@ -354,7 +389,10 @@ export default function AdminSessionPayments({ onOpenNotifications }) {
                       </div>
                     </>
                   )}
-                </details>
+                      </div>
+                    </div>
+                  </div>
+                ), document.body)}
               </article>
             ))}
             </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { apiRequest, getApiUrl } from '../lib/api.js';
 import { displayNameOrFallback } from '../lib/displayName.js';
 import { usePolling } from '../lib/usePolling.js';
@@ -417,6 +418,23 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
     setNotice('');
   };
 
+  // The report editor is a real page-level modal: Escape closes it, the page
+  // behind it stops scrolling, and it is portalled out of the appointment card
+  // so no card overflow can clip it.
+  useEffect(() => {
+    if (!reportAppointmentId) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setReportAppointmentId('');
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [reportAppointmentId]);
+
   const saveSessionReport = async (appointment, publish = false) => {
     if (publish && !sessionReportDraft.sessionSummary.trim()) {
       setError('اكتب ملخص الجلسة قبل نشر التقرير.');
@@ -701,6 +719,12 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
             {loadingSpecialistJourney && <p className="dashboard-loading" role="status">جارٍ تحميل رحلة الطفل…</p>}
             {specialistJourney && (
               <>
+                {!journeyLevels.length && (
+                  <p className="specialist-journey-empty" role="status">
+                    لا يوجد مسار تعليمي معيّن لهذا الطفل بعد، لذلك لا توجد مستويات أو أنشطة لحساب التقدم.
+                    يظهر المسار هنا بعد أن يعتمد ولي الأمر تقييم الطفل من لوحة الأسرة.
+                  </p>
+                )}
                 <div className="specialist-journey-summary">
                   <article className="specialist-journey-stat specialist-journey-stat--teal">
                     <span className="specialist-journey-stat__icon" aria-hidden="true">✦</span>
@@ -714,12 +738,12 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                   </article>
                   <article className="specialist-journey-stat specialist-journey-stat--purple">
                     <span className="specialist-journey-stat__icon" aria-hidden="true">▰</span>
-                    <div><small>المستويات المكتملة</small><strong>{completedLevels}<span> / {journeyLevels.length}</span></strong>
+                    <div><small>المستويات المكتملة</small><strong>{journeyLevels.length ? completedLevels : '—'}{journeyLevels.length ? <span> / {journeyLevels.length}</span> : null}</strong>
                       <p>من مستويات المسارات المعينة</p></div>
                   </article>
                   <article className="specialist-journey-stat specialist-journey-stat--blue">
                     <span className="specialist-journey-stat__icon" aria-hidden="true">✓</span>
-                    <div><small>الأنشطة المكتملة</small><strong>{completedActivities}<span> / {totalLevelActivities}</span></strong>
+                    <div><small>الأنشطة المكتملة</small><strong>{totalLevelActivities ? completedActivities : '—'}{totalLevelActivities ? <span> / {totalLevelActivities}</span> : null}</strong>
                       <p>ضمن مستويات الطفل المعينة</p></div>
                   </article>
                 </div>
@@ -1157,9 +1181,12 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                               onClick={() => openSessionReport(appointment)}>
                               {appointment.parentProgressReport?.status === 'draft' ? 'تعديل مسودة التقرير' : 'إعداد تقرير الجلسة'}
                             </button>
-                            {reportAppointmentId === appointment.id && (
+                            {reportAppointmentId === appointment.id && createPortal((
                               <div className="specialist-session-report__overlay" role="dialog" aria-modal="true"
-                                aria-label={`تقرير الجلسة · ${appointment.childName || 'ملف الطفل'}`}>
+                                aria-label={`تقرير الجلسة · ${appointment.childName || 'ملف الطفل'}`}
+                                onMouseDown={(event) => {
+                                  if (event.target === event.currentTarget) setReportAppointmentId('');
+                                }}>
                               <div className="specialist-session-report__editor">
                                 <header className="specialist-session-report__editor-heading">
                                   <div>
@@ -1217,7 +1244,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                                 </div>
                               </div>
                               </div>
-                            )}
+                            ), document.body)}
                           </>
                         )}
                       </section>
