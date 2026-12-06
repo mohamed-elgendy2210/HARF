@@ -8,6 +8,8 @@ No hosting provider, domain, TLS terminator, or production topology has been sel
 
 The repository root includes `vercel.json` for the Vite frontend and a Node.js function at `api/index.js` that serves the Express API. Import the repository as a Vercel project with the repository root selected as the project root.
 
+Vite's fingerprinted files under `/assets/` (including imported images, audio, and video) are served with a one-year immutable browser cache. Published game-library media uses versioned URLs and the API's matching cache policy. Private uploads, receipts, and authenticated previews remain non-cacheable.
+
 Configure these variables as Vercel environment secrets, not in source control:
 
 - `NODE_ENV=production`

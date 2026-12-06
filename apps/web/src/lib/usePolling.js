@@ -20,7 +20,7 @@ export function usePolling(callback, {
       if (!active || document.visibilityState === 'hidden' || inFlightRef.current) return;
       inFlightRef.current = true;
       try {
-        await callbackRef.current();
+        await callbackRef.current({ background: true });
       } catch (error) {
         console.error('Background data refresh failed.', error);
       } finally {

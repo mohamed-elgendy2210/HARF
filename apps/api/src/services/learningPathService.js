@@ -512,7 +512,7 @@ export class LearningPathService {
     });
   }
 
-  async getChildLearningOverview(parentUserId, childId) {
+  async getChildLearningOverview(parentUserId, childId, { requireActiveSubscription = true } = {}) {
     if (typeof this.repository.listChildAssignments !== 'function') {
       const progress = await this.getChildProgress(parentUserId, childId);
       return {
@@ -536,7 +536,9 @@ export class LearningPathService {
     if (!consents.some((consent) => consent.consentType === 'learning_data' && consent.granted)) {
       throw new AppError(403, 'LEARNING_CONSENT_REQUIRED', 'يلزم تفعيل موافقة حفظ أنشطة التعلّم لعرض التقدم والاقتراحات لهذا الملف.');
     }
-    await this.subscriptionService.requireActive(parentUserId);
+    if (requireActiveSubscription) {
+      await this.subscriptionService.requireActive(parentUserId);
+    }
     let assignments = await this.repository.listChildAssignments(parentUserId, childId);
     const resultsByPath = new Map();
     if (assignments.length === 0) {

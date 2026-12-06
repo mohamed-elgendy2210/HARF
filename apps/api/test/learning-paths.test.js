@@ -112,6 +112,34 @@ test('all-games access still requires an owned active child and learning consent
   );
 });
 
+test('specialist learning summaries skip subscription checks but still require learning consent', async () => {
+  const service = createService();
+  service.repository.listChildAssignments = async () => [];
+  service.repository.getPathByKey = async () => null;
+  service.childService.listConsents = async () => [{
+    consentType: 'learning_data',
+    granted: true
+  }];
+  let subscriptionChecks = 0;
+  service.subscriptionService.requireActive = async () => { subscriptionChecks += 1; };
+
+  await service.getChildLearningOverview('parent-id', 'child-id');
+  assert.equal(subscriptionChecks, 1);
+
+  const overview = await service.getChildLearningOverview('parent-id', 'child-id', {
+    requireActiveSubscription: false
+  });
+
+  assert.deepEqual(overview.paths, []);
+  assert.equal(subscriptionChecks, 1);
+
+  service.childService.listConsents = async () => [];
+  await assert.rejects(
+    service.getChildLearningOverview('parent-id', 'child-id', { requireActiveSubscription: false }),
+    { code: 'LEARNING_CONSENT_REQUIRED' }
+  );
+});
+
 test('recommendation preview rejects stale versions and unrecognized option IDs', async () => {
   const service = createService();
   const baseInput = {

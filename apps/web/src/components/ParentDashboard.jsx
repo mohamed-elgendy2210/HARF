@@ -1912,6 +1912,18 @@ export default function ParentDashboard({
                               loading="lazy"
                             />
                           )}
+                          {appointment.payment.receiptAvailable && (
+                            <a
+                              className="button button--small button--outline session-payment-whatsapp"
+                              href={`https://wa.me/201091043572?text=${encodeURIComponent(
+                                `السلام عليكم، أرسلت إيصال دفع الجلسة بمبلغ ${formatAppointmentPrice(appointment.payment.amountMinor, appointment.payment.currency)} للموعد رقم ${appointment.id}. الإيصال مرفوع على منصة حرف وبانتظار مراجعة المسؤول واعتماده.`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              إبلاغ المسؤول عبر واتساب
+                            </a>
+                          )}
                         </div>
                       )}
                       {appointment.payment?.status === 'approved' && (

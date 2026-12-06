@@ -198,7 +198,8 @@ export function createApp({
       app.use(`${API_PREFIX}/specialist`, createSpecialistRouter({
         authenticationMiddleware,
         appointmentService,
-        gamificationService
+        gamificationService,
+        learningPathService
       }));
       app.use(`${API_PREFIX}/appointments`, databaseMiddleware);
       app.use(`${API_PREFIX}/appointments`, createAppointmentsRouter({

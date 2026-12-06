@@ -36,6 +36,12 @@ test('Vercel routes API requests to the function and nested frontend routes to t
   const vercelConfigPath = fileURLToPath(new URL('../../../vercel.json', import.meta.url));
   const vercelConfig = JSON.parse(await readFile(vercelConfigPath, 'utf8'));
 
+  assert.deepEqual(vercelConfig.headers, [
+    {
+      source: '/assets/(.*)',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }]
+    }
+  ]);
   assert.deepEqual(vercelConfig.rewrites, [
     { source: '/api/(.*)', destination: '/api' },
     { source: '/(.*)', destination: '/index.html' }

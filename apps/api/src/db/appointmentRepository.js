@@ -108,7 +108,7 @@ export function createAppointmentRepository() {
     },
     findSpecialistChildAssignment(specialistUserId, childId) {
       return Appointment.findOne({ specialistUserId, childId, status: 'accepted' })
-        .select('_id').lean();
+        .select('_id parentUserId').lean();
     },
     findOwnedAppointment(appointmentId, ownerField, userId) {
       return Appointment.findOne({ _id: appointmentId, [ownerField]: userId })

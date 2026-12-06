@@ -19,8 +19,8 @@ export default function AdminTestimonials() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const loadTestimonials = useCallback(async () => {
-    setLoading(true);
+  const loadTestimonials = useCallback(async ({ background = false } = {}) => {
+    if (!background) setLoading(true);
     setError('');
     try {
       const result = await apiRequest('/api/v1/admin/testimonials');

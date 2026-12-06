@@ -34,7 +34,7 @@ export default function NotificationCenter({ appointmentHref = '' }) {
   useEffect(() => {
     loadNotifications();
   }, [loadNotifications]);
-  usePolling(loadNotifications, { listenForRemoteChanges: true });
+  usePolling(() => loadNotifications(), { listenForRemoteChanges: true });
 
   const markRead = async (id) => {
     setBusy(true);

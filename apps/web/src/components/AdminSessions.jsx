@@ -80,8 +80,11 @@ function useQueryState(initial) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [reload, setReload] = useState(0);
-  const refreshSessions = () => setReload((value) => value + 1);
+  const [reload, setReload] = useState({ version: 0, background: false });
+  const refreshSessions = ({ background = false } = {}) => setReload((current) => ({
+    version: current.version + 1,
+    background
+  }));
   usePolling(refreshSessions, { listenForRemoteChanges: true });
   useEffect(() => {
     let active = true;
@@ -97,7 +100,7 @@ function useQueryState(initial) {
           query.set(key, key === 'from' || key === 'to' ? dateQuery(value, key === 'to') : value);
         }
       }
-      setLoading(true);
+      if (!reload.background) setLoading(true);
       setError('');
       apiRequest(`/api/v1/admin/appointments?${query}`)
         .then((result) => { if (active) setData(result); })
@@ -108,12 +111,21 @@ function useQueryState(initial) {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [filters, page, reload]);
+  }, [filters, page, reload.background, reload.version]);
   const update = (key, value) => {
     setPage(1);
     setFilters((current) => ({ ...current, [key]: value }));
   };
-  return { filters, data, loading, error, page, setPage, update, reload: () => setReload((value) => value + 1) };
+  return {
+    filters,
+    data,
+    loading,
+    error,
+    page,
+    setPage,
+    update,
+    reload: () => setReload((current) => ({ version: current.version + 1, background: false }))
+  };
 }
 
 function AppointmentMonitor() {

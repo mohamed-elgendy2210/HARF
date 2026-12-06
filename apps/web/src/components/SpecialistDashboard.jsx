@@ -128,6 +128,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [documentsSaving, setDocumentsSaving] = useState(false);
+  const [accountSettingsBusy, setAccountSettingsBusy] = useState(false);
   const [busyAppointmentId, setBusyAppointmentId] = useState('');
   const [busySessionId, setBusySessionId] = useState('');
   const [reportAppointmentId, setReportAppointmentId] = useState('');
@@ -195,6 +196,24 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
   useEffect(() => {
     loadData();
   }, []);
+
+  const requestPasswordRecovery = async () => {
+    setAccountSettingsBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await apiRequest('/api/v1/auth/password/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: user.email })
+      });
+      setNotice(`إذا كان البريد ${user.email} مؤهلًا للاستعادة، فستصلك تعليمات تغيير كلمة المرور.`);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setAccountSettingsBusy(false);
+    }
+  };
 
   const refreshRemoteSpecialistData = useCallback(async () => {
     try {
@@ -483,9 +502,24 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
   const approvedProfile = user.approvalStatus === 'approved' && user.emailVerified && user.accountStatus === 'active';
   const journeyLevels = specialistJourney?.levels ?? [];
   const journeyAttempts = specialistJourney?.attempts ?? [];
+  const learningPaths = specialistJourney?.learningProgress?.paths;
+  const hasLearningProgress = Array.isArray(learningPaths);
   const completedLevels = journeyLevels.filter(({ status }) => status === 'completed').length;
-  const completedActivities = journeyLevels.reduce((total, level) => total + level.completedGameIds.length, 0);
+  const completedActivitiesFromLevels = journeyLevels.reduce((total, level) => total + level.completedGameIds.length, 0);
   const totalLevelActivities = journeyLevels.reduce((total, level) => total + level.gameIds.length, 0);
+  const completedLearningPaths = learningPaths?.filter(({ status }) => status === 'completed').length ?? 0;
+  const learningPathActivitySummary = learningPaths?.reduce((summary, path) => ({
+    completed: summary.completed + (Number(path.summary?.completedActivities) || 0),
+    total: summary.total + (Number(path.summary?.totalActivities) || 0)
+  }), { completed: 0, total: 0 });
+  const summaryCompletedActivities = hasLearningProgress
+    ? learningPathActivitySummary.completed
+    : completedActivitiesFromLevels;
+  const summaryTotalActivities = hasLearningProgress
+    ? learningPathActivitySummary.total
+    : totalLevelActivities;
+  const summaryCompletedUnits = hasLearningProgress ? completedLearningPaths : completedLevels;
+  const summaryTotalUnits = hasLearningProgress ? learningPaths.length : journeyLevels.length;
   const remainingRequiredGames = journeyLevels
     .filter(({ status }) => status !== 'locked')
     .reduce((total, level) => total + level.remainingRequiredGames, 0);
@@ -539,6 +573,13 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
             }}>
             <span className="dashboard-nav__icon"><DashboardNavIcon name="profile" /></span>تعديل الملف الشخصي
           </button>
+          <button type="button" className={section === 'settings' ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
+            aria-current={section === 'settings' ? 'page' : undefined} onClick={() => {
+              setSection('settings');
+              setMobileMenuOpen(false);
+            }}>
+            <span className="dashboard-nav__icon"><DashboardNavIcon name="settings" /></span>إعدادات الحساب
+          </button>
           <button type="button" className={section === 'appointments' ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
             aria-current={section === 'appointments' ? 'page' : undefined} onClick={() => {
               setSection('appointments');
@@ -572,7 +613,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
         <header className="dashboard-main__header">
           <div>
             <span className="dashboard-eyebrow">حرف · الأخصائيون</span>
-            <h2>{section === 'availability' ? 'مواعيدك المتاحة' : section === 'profile' ? 'تعديل الملف الشخصي' : section === 'notifications' ? 'الإشعارات' : section === 'learning' ? 'التقدم التعليمي للأطفال' : 'طلبات وسجل المواعيد'}</h2>
+            <h2>{section === 'availability' ? 'مواعيدك المتاحة' : section === 'profile' ? 'تعديل الملف الشخصي' : section === 'settings' ? 'إعدادات الحساب' : section === 'notifications' ? 'الإشعارات' : section === 'learning' ? 'التقدم التعليمي للأطفال' : 'طلبات وسجل المواعيد'}</h2>
           </div>
           <div className="dashboard-main__header-actions">
             <NotificationBell onOpenNotifications={() => setSection('notifications')} />
@@ -702,10 +743,28 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
             </button>
           </form>
           </>
+        ) : section === 'settings' ? (
+          <section className="dashboard-section">
+            <h3>إعدادات الحساب</h3>
+            <div className="dashboard-account-setting">
+              <span>البريد الإلكتروني</span>
+              <strong dir="ltr">{user.email}</strong>
+            </div>
+            <p className="dashboard-privacy-note">
+              لتغيير كلمة المرور، سنرسل رابطًا آمنًا لإعادة تعيينها إلى بريدك الإلكتروني.
+            </p>
+            <div className="dashboard-profile-actions">
+              <button type="button" className="button button--outline" disabled={accountSettingsBusy}
+                onClick={() => void requestPasswordRecovery()}>
+                {accountSettingsBusy ? 'جارٍ إرسال التعليمات…' : 'إرسال رابط تغيير كلمة المرور'}
+              </button>
+              <button type="button" className="button button--outline" onClick={onSignOut}>تسجيل الخروج</button>
+            </div>
+          </section>
         ) : section === 'learning' ? (
           <section className="dashboard-section">
             <h3>التقدم التعليمي للأطفال</h3>
-            <p className="dashboard-privacy-note">تظهر بيانات الرحلة بعد وجود موعد مؤكد وموافقة ولي الأمر على مشاركة تقارير التقدم. النجوم مكافآت تفاعلية وليست قياسًا تشخيصيًا.</p>
+            <p className="dashboard-privacy-note">تظهر بيانات الرحلة بعد وجود موعد مؤكد وموافقة ولي الأمر على مشاركة تقارير التقدم. وتحتاج تفاصيل أنشطة المسارات إلى موافقة حفظ أنشطة التعلّم أيضًا. النجوم مكافآت تفاعلية وليست قياسًا تشخيصيًا.</p>
             <div className="admin-reward-child-results">
               {assignedChildren.map((child) => (
                 <button type="button" key={child.id}
@@ -721,8 +780,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
               <>
                 {!journeyLevels.length && (
                   <p className="specialist-journey-empty" role="status">
-                    لا يوجد مسار تعليمي معيّن لهذا الطفل بعد، لذلك لا توجد مستويات أو أنشطة لحساب التقدم.
-                    يظهر المسار هنا بعد أن يعتمد ولي الأمر تقييم الطفل من لوحة الأسرة.
+                    لا توجد مستويات ألعاب معيّنة لهذا الطفل حاليًا. قد يظهر تقدم المسارات والأنشطة أعلاه عند تفعيل موافقات ولي الأمر ذات الصلة.
                   </p>
                 )}
                 <div className="specialist-journey-summary">
@@ -738,13 +796,19 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
                   </article>
                   <article className="specialist-journey-stat specialist-journey-stat--purple">
                     <span className="specialist-journey-stat__icon" aria-hidden="true">▰</span>
-                    <div><small>المستويات المكتملة</small><strong>{journeyLevels.length ? completedLevels : '—'}{journeyLevels.length ? <span> / {journeyLevels.length}</span> : null}</strong>
-                      <p>من مستويات المسارات المعينة</p></div>
+                    <div><small>{hasLearningProgress ? 'المسارات المكتملة' : 'المستويات المكتملة'}</small>
+                      <strong>{summaryTotalUnits ? summaryCompletedUnits : '—'}
+                        {summaryTotalUnits ? <span> / {summaryTotalUnits}</span> : null}
+                      </strong>
+                      <p>{hasLearningProgress ? 'المسارات التي اكتملت أنشطتها المطلوبة' : 'من مستويات المسارات المعينة'}</p></div>
                   </article>
                   <article className="specialist-journey-stat specialist-journey-stat--blue">
                     <span className="specialist-journey-stat__icon" aria-hidden="true">✓</span>
-                    <div><small>الأنشطة المكتملة</small><strong>{totalLevelActivities ? completedActivities : '—'}{totalLevelActivities ? <span> / {totalLevelActivities}</span> : null}</strong>
-                      <p>ضمن مستويات الطفل المعينة</p></div>
+                    <div><small>الأنشطة المكتملة</small>
+                      <strong>{summaryTotalActivities ? summaryCompletedActivities : '—'}
+                        {summaryTotalActivities ? <span> / {summaryTotalActivities}</span> : null}
+                      </strong>
+                      <p>{hasLearningProgress ? 'حسب أنشطة المسارات الظاهرة لولي الأمر' : 'ضمن مستويات الطفل المعينة'}</p></div>
                   </article>
                 </div>
                 {currentJourneyLevel && (

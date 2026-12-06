@@ -9,7 +9,12 @@ import { validate } from '../middleware/validate.js';
 import { specialistAvailabilitySchema } from '../validation/appointments.js';
 import { gamificationChildParamsSchema } from '../validation/gamification.js';
 
-export function createSpecialistRouter({ authenticationMiddleware, appointmentService, gamificationService }) {
+export function createSpecialistRouter({
+  authenticationMiddleware,
+  appointmentService,
+  gamificationService,
+  learningPathService
+}) {
   const router = Router();
   router.use(authenticationMiddleware, requireAuthentication, requireApprovedAccount, requireRole('specialist'));
 
@@ -21,11 +26,27 @@ export function createSpecialistRouter({ authenticationMiddleware, appointmentSe
   if (gamificationService) {
     router.get('/children/:childId/learning-journey', validate(gamificationChildParamsSchema, 'params'), async (request, response) => {
       response.set('Cache-Control', 'private, no-store');
-      await appointmentService.assertSpecialistAssignedChild(
+      const assignment = await appointmentService.assertSpecialistAssignedChild(
         request.authenticated.user._id,
         request.params.childId
       );
-      response.json(await gamificationService.getSpecialistChildJourney(request.params.childId));
+      const journey = await gamificationService.getSpecialistChildJourney(request.params.childId);
+      let learningProgress = null;
+      if (learningPathService) {
+        try {
+          const overview = await learningPathService.getChildLearningOverview(
+            String(assignment.parentUserId),
+            request.params.childId,
+            { requireActiveSubscription: false }
+          );
+          learningProgress = {
+            paths: overview.paths.map(({ key, status, summary }) => ({ key, status, summary }))
+          };
+        } catch (error) {
+          if (!['LEARNING_CONSENT_REQUIRED', 'CHILD_PROFILE_ARCHIVED'].includes(error.code)) throw error;
+        }
+      }
+      response.json({ ...journey, learningProgress });
     });
   }
 
