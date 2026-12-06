@@ -1750,19 +1750,23 @@ export default function ParentDashboard({
                     <strong>{specialist.specialty}</strong>
                     <p>{specialist.credentials}</p>
                     <p>{specialist.bio}</p>
-                    {specialist.appointmentAvailable ? (
-                      <>
-                        <p>{formatAppointmentPrice(specialist.appointmentPriceMinor, specialist.appointmentCurrency)} · {specialist.appointmentDurationMinutes} دقيقة</p>
-                        <button type="button" className="button button--small button--outline"
-                          aria-pressed={selectedSpecialistId === specialist.id}
-                          onClick={() => {
-                            setVisibleAppointmentDays(APPOINTMENT_DAYS_PER_PAGE);
-                            setSelectedSpecialistId((current) => current === specialist.id ? '' : specialist.id);
-                          }}>
-                          {selectedSpecialistId === specialist.id ? 'إخفاء المواعيد' : 'اختيار الأخصائي وعرض المواعيد'}
-                        </button>
-                      </>
-                    ) : <p>لا تتوفر مواعيد للحجز حاليًا.</p>}
+                    <div className="specialist-card__footer">
+                      {specialist.appointmentAvailable ? (
+                        <>
+                            <p className="specialist-card__price">{formatAppointmentPrice(specialist.appointmentPriceMinor, specialist.appointmentCurrency)} · {specialist.appointmentDurationMinutes} دقيقة</p>
+                            <button type="button" className="button button--small button--outline specialist-card__booking"
+                              aria-pressed={selectedSpecialistId === specialist.id}
+                              onClick={() => {
+                                setVisibleAppointmentDays(APPOINTMENT_DAYS_PER_PAGE);
+                                setSelectedSpecialistId((current) => current === specialist.id ? '' : specialist.id);
+                              }}>
+                              {selectedSpecialistId === specialist.id ? 'إخفاء المواعيد' : 'اختيار الأخصائي وعرض المواعيد'}
+                            </button>
+                          </>
+                      ) : (
+                          <p className="specialist-card__unavailable">لا تتوفر مواعيد للحجز حاليًا.</p>
+                      )}
+                    </div>
                   </article>
                 ))}
               </div>

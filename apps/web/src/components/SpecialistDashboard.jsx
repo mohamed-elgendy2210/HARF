@@ -573,13 +573,6 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
             }}>
             <span className="dashboard-nav__icon"><DashboardNavIcon name="profile" /></span>تعديل الملف الشخصي
           </button>
-          <button type="button" className={section === 'settings' ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
-            aria-current={section === 'settings' ? 'page' : undefined} onClick={() => {
-              setSection('settings');
-              setMobileMenuOpen(false);
-            }}>
-            <span className="dashboard-nav__icon"><DashboardNavIcon name="settings" /></span>إعدادات الحساب
-          </button>
           <button type="button" className={section === 'appointments' ? 'dashboard-nav__item is-active' : 'dashboard-nav__item'}
             aria-current={section === 'appointments' ? 'page' : undefined} onClick={() => {
               setSection('appointments');
@@ -613,7 +606,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
         <header className="dashboard-main__header">
           <div>
             <span className="dashboard-eyebrow">حرف · الأخصائيون</span>
-            <h2>{section === 'availability' ? 'مواعيدك المتاحة' : section === 'profile' ? 'تعديل الملف الشخصي' : section === 'settings' ? 'إعدادات الحساب' : section === 'notifications' ? 'الإشعارات' : section === 'learning' ? 'التقدم التعليمي للأطفال' : 'طلبات وسجل المواعيد'}</h2>
+            <h2>{section === 'availability' ? 'مواعيدك المتاحة' : section === 'profile' ? 'تعديل الملف الشخصي' : section === 'notifications' ? 'الإشعارات' : section === 'learning' ? 'التقدم التعليمي للأطفال' : 'طلبات وسجل المواعيد'}</h2>
           </div>
           <div className="dashboard-main__header-actions">
             <NotificationBell onOpenNotifications={() => setSection('notifications')} />
@@ -742,9 +735,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
               {documentsSaving ? 'جارٍ رفع الصور…' : 'تحديث صور التحقق'}
             </button>
           </form>
-          </>
-        ) : section === 'settings' ? (
-          <section className="dashboard-section">
+          <section className="dashboard-section specialist-account-settings">
             <h3>إعدادات الحساب</h3>
             <div className="dashboard-account-setting">
               <span>البريد الإلكتروني</span>
@@ -761,6 +752,7 @@ export default function SpecialistDashboard({ user, onSignOut, onReauthenticate,
               <button type="button" className="button button--outline" onClick={onSignOut}>تسجيل الخروج</button>
             </div>
           </section>
+          </>
         ) : section === 'learning' ? (
           <section className="dashboard-section">
             <h3>التقدم التعليمي للأطفال</h3>

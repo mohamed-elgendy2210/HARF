@@ -1749,7 +1749,7 @@ input[type='radio'] {
   gap: 6px;
   align-self: center;
   justify-self: center;
-  margin: 4px 18px 0;
+  margin: 0;
   padding: 6px 14px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--teal) 12%, #ffffff);
@@ -1759,8 +1759,25 @@ input[type='radio'] {
 }
 
 .specialist-card__booking {
-  margin: 6px 18px 0;
+  width: 100%;
+  min-height: 46px;
+  margin: 0;
   justify-content: center;
+}
+
+.specialist-card__footer {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+  justify-items: stretch;
+  padding-inline: 18px;
+  margin-top: auto;
+}
+
+.specialist-card__unavailable {
+  margin: 0;
+  color: var(--ui-text-soft);
+  font-size: 13px;
 }
 
 .specialist-grid--all .specialist-card {
